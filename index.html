@@ -1342,6 +1342,12 @@ html, body {
         <button class="mall-action-btn" data-floor="3" type="button">3️⃣ GLASS</button>
         <button class="mall-action-btn" data-floor="4" type="button">4️⃣ TAK</button>
         <button class="mall-action-btn mall-accent" id="btn-elev-door" type="button">◀▶ DÖRR</button>
+        <button class="mall-action-btn mall-accent active" id="btn-elev-stepout" type="button">🚪 KLIV UT</button>
+      </div>
+
+      <!-- Inne på en våning (Leksaker / Glasscafé / Takterrass) -->
+      <div class="mall-row mall-actions hidden" id="mall-bar-floorroom">
+        <button class="mall-action-btn mall-accent" id="btn-elev-back" type="button">🛗 TILLBAKA TILL HISSEN</button>
       </div>
 
       <!-- Inne: Kassa -->
@@ -7528,13 +7534,13 @@ window.EddansStad = window.EddansStad || {};
   }
 
   // =========================================================================
-  // 2. HISSEN (Våning 1-4 med lysande knappar, glashiss & mjukt pling!)
+  // 2. HISSEN + VÅNINGSUPPLEVELSER (Kliv ut på varje våning!)
   // =========================================================================
   const FLOORS = [
-    { num: 1, label: "ENTRÉ & MAT",  icon: "🛍️", bg: "#fef3c7", accent: "#f59e0b", items: ["🍎", "🥐", "🥛"] },
-    { num: 2, label: "LEKSAKER",     icon: "🧸", bg: "#fce7f3", accent: "#ec4899", items: ["🧸", "🚗", "🚂"] },
-    { num: 3, label: "GLASSCAFÉ",    icon: "🍦", bg: "#dbeafe", accent: "#3b82f6", items: ["🍦", "🧁", "☕"] },
-    { num: 4, label: "TAKTERRASS",   icon: "🌤️", bg: "#e0f2fe", accent: "#10b981", items: ["🌻", "🎈", "🦋"] }
+    { num: 1, label: "ENTRÉ & KASSA", icon: "🛍️", bg: "#fef3c7", accent: "#f59e0b", items: ["🍎", "🥐", "🥛"] },
+    { num: 2, label: "LEKSAKER",      icon: "🧸", bg: "#fce7f3", accent: "#ec4899", items: ["🚂", "🧸", "🚗"] },
+    { num: 3, label: "GLASSCAFÉ",     icon: "🍦", bg: "#dbeafe", accent: "#3b82f6", items: ["🍓", "🍫", "🍋"] },
+    { num: 4, label: "TAKTERRASS",    icon: "🌤️", bg: "#e0f2fe", accent: "#10b981", items: ["🏙️", "🚆", "🔭"] }
   ];
 
   let elevFloor = 1.0;
@@ -7543,25 +7549,127 @@ window.EddansStad = window.EddansStad || {};
   let elevPhase = "open";
   let elevTrips = 0;
   let elevBtnRects = [];
+  let elevStepOutRect = null;
+  let elevRoom = null; // null (i hissen) | "toys" | "icecream" | "rooftop"
+
+  // Leksaksaffären (Våning 2)
+  const TOYS = [
+    { id: "train", label: "TÅG",   icon: "🚂", color: "#ef4444", anim: 0 },
+    { id: "bear",  label: "NALLE", icon: "🧸", color: "#f59e0b", anim: 0 },
+    { id: "music", label: "MUSIK", icon: "🎹", color: "#8b5cf6", anim: 0 },
+    { id: "car",   label: "BIL",   icon: "🚗", color: "#3b82f6", anim: 0 }
+  ];
+  let toyBtnRects = [];
+
+  // Glasscaféet (Våning 3)
+  const ICECREAMS = [
+    { id: "strawberry", label: "JORDGUBB", scoop: "#fb7185", topping: "🍓", accent: "#be123c" },
+    { id: "chocolate",  label: "CHOKLAD",  scoop: "#78350f", topping: "✨", accent: "#451a03" },
+    { id: "lemon",      label: "VANILJ & CITRON", scoop: "#fde047", topping: "🍋", accent: "#ca8a04" }
+  ];
+  let chosenIceCream = null;
+  let iceCreamBounce = 0;
+  let iceBtnRects = [];
+
+  // Takterrassen (Våning 4 - Utsikt över Eddans egen stad!)
+  let roofTrainX = -60;
+  let roofSpotlight = { text: "", x: 0, y: 0, timer: 0 };
+  let roofLandmarkRects = [];
 
   function callElevatorTo(floorNum) {
+    elevRoom = null;
     if (floorNum === elevTargetFloor && elevPhase === "open") {
       App.audio.sfxElevatorDing();
+      updateMallButtonsUI();
       return;
     }
     elevTargetFloor = floorNum;
     App.audio.sfxClick();
     if (Math.abs(elevFloor - elevTargetFloor) < 0.02) elevPhase = "opening";
     else elevPhase = "closing";
+    updateMallButtonsUI();
+  }
+
+  function stepOutOfElevator() {
+    if (elevPhase !== "open") return;
+    const f = Math.round(elevFloor);
+    App.audio.sfxClick();
+    if (f === 1) {
+      // Våning 1 leder direkt ut i Kassan/Mataffären!
+      elevRoom = null;
+      subMode = "checkout";
+      updateMallButtonsUI();
+      return;
+    }
+    if (f === 2) elevRoom = "toys";
+    else if (f === 3) elevRoom = "icecream";
+    else if (f === 4) elevRoom = "rooftop";
+    updateMallButtonsUI();
+  }
+
+  function backToElevator() {
+    App.audio.sfxClick();
+    elevRoom = null;
+    updateMallButtonsUI();
+  }
+
+  function playToy(toyId, sx, sy) {
+    const toy = TOYS.find((t) => t.id === toyId);
+    if (!toy) return;
+    toy.anim = 1.0;
+    const px = sx || window.innerWidth * 0.5;
+    const py = sy || window.innerHeight * 0.42;
+    if (toyId === "train") {
+      App.audio.sfxTrainHorn("steam");
+      spawnParticles(px, py - 20, ["🚂", "💨", "⭐"], 10);
+    } else if (toyId === "bear") {
+      App.audio.sfxHeart();
+      spawnParticles(px, py - 20, ["💛", "💖", "🧸"], 12);
+    } else if (toyId === "music") {
+      [523.25, 587.33, 659.25, 783.99].forEach((freq, idx) => {
+        setTimeout(() => App.audio.playTone(freq, 0.2, "bells", 0.13), idx * 95);
+      });
+      spawnParticles(px, py - 20, ["🎵", "🎶", "✨"], 12);
+    } else {
+      App.audio.sfxCarHorn("car");
+      spawnParticles(px, py - 20, ["🚗", "⭐", "✨"], 10);
+    }
+  }
+
+  function pickIceCream(icId, sx, sy) {
+    const ic = ICECREAMS.find((x) => x.id === icId);
+    if (!ic) return;
+    chosenIceCream = ic;
+    iceCreamBounce = 1.0;
+    App.audio.sfxHeart();
+    spawnParticles(sx || window.innerWidth * 0.5, (sy || window.innerHeight * 0.45) - 20, [ic.topping, "🍦", "💛", "✨"], 12);
   }
 
   function toggleElevatorDoors() {
     App.audio.sfxClick();
     if (elevPhase === "open" || elevPhase === "opening") elevPhase = "closing_hold";
     else if (elevPhase === "closing_hold") elevPhase = "opening";
+    updateMallButtonsUI();
   }
 
   function updateElevator(dt) {
+    if (elevRoom === "toys") {
+      for (const t of TOYS) {
+        if (t.anim > 0) t.anim = Math.max(0, t.anim - dt * 0.85);
+      }
+      return;
+    }
+    if (elevRoom === "icecream") {
+      if (iceCreamBounce > 0) iceCreamBounce = Math.max(0, iceCreamBounce - dt * 2.2);
+      return;
+    }
+    if (elevRoom === "rooftop") {
+      roofTrainX += dt * 75;
+      if (roofTrainX > window.innerWidth + 120) roofTrainX = -140;
+      if (roofSpotlight.timer > 0) roofSpotlight.timer = Math.max(0, roofSpotlight.timer - dt);
+      return;
+    }
+
     if (elevPhase === "closing") {
       elevDoorOpen = Math.max(0, elevDoorOpen - dt * 2.2);
       if (elevDoorOpen <= 0) elevPhase = "moving";
@@ -7581,11 +7689,390 @@ window.EddansStad = window.EddansStad || {};
       }
     } else if (elevPhase === "opening") {
       elevDoorOpen = Math.min(1, elevDoorOpen + dt * 2.2);
-      if (elevDoorOpen >= 1) elevPhase = "open";
+      if (elevDoorOpen >= 1) {
+        elevPhase = "open";
+        updateMallButtonsUI();
+      }
     }
   }
 
-  function renderElevator(ctx, cw, ch) {
+  function renderToysRoom(ctx, cw, ch) {
+    // Varm rosa/gul leksaksaffär
+    const bg = ctx.createLinearGradient(0, 0, 0, ch);
+    bg.addColorStop(0, "#fdf2f8");
+    bg.addColorStop(0.68, "#fce7f3");
+    bg.addColorStop(1, "#fbcfe8");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, cw, ch);
+
+    // Golv
+    const floorY = Math.round(ch * 0.68);
+    ctx.fillStyle = "#fde68a";
+    ctx.fillRect(0, floorY, cw, ch - floorY);
+
+    // Skylt
+    ctx.fillStyle = "#ec4899";
+    roundRect(ctx, cw / 2 - 180, Math.max(66, ch * 0.1), 360, 44, 22);
+    ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "900 22px Segoe UI, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("🧸 VÅNING 2 · LEKSAKER", cw / 2, Math.max(66, ch * 0.1) + 29);
+
+    // Stor fin trähylla i mitten med 4 interaktiva leksaker!
+    const shelfW = Math.min(720, cw - 60);
+    const shelfX = (cw - shelfW) / 2;
+    const shelfY = Math.round(ch * 0.28);
+    const shelfH = Math.round(ch * 0.34);
+
+    ctx.fillStyle = "#fffbeb";
+    ctx.strokeStyle = "#d97706";
+    ctx.lineWidth = 6;
+    roundRect(ctx, shelfX, shelfY, shelfW, shelfH, 24);
+    ctx.fill();
+    ctx.stroke();
+
+    // Hyllplan
+    ctx.fillStyle = "#d97706";
+    ctx.fillRect(shelfX + 10, shelfY + shelfH - 22, shelfW - 20, 14);
+
+    toyBtnRects = [];
+    const slotW = (shelfW - 40) / TOYS.length;
+    for (let i = 0; i < TOYS.length; i++) {
+      const toy = TOYS[i];
+      const bx = shelfX + 20 + i * slotW + 8;
+      const by = shelfY + 18;
+      const bw = slotW - 16;
+      const bh = shelfH - 46;
+
+      ctx.fillStyle = toy.anim > 0 ? "#fef08a" : "#ffffff";
+      ctx.strokeStyle = toy.color;
+      ctx.lineWidth = 4;
+      roundRect(ctx, bx, by, bw, bh, 18);
+      ctx.fill();
+      ctx.stroke();
+
+      // Rolig egen rörelse när man leker med leksaken!
+      let ox = 0;
+      let oy = 0;
+      if (toy.anim > 0) {
+        if (toy.id === "train" || toy.id === "car") {
+          ox = Math.sin(toy.anim * Math.PI * 3) * 24;
+        } else {
+          oy = -Math.abs(Math.sin(toy.anim * Math.PI * 3)) * 22;
+        }
+      }
+
+      ctx.font = "54px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(toy.icon, bx + bw / 2 + ox, by + bh * 0.56 + oy);
+
+      ctx.fillStyle = "#1e293b";
+      ctx.font = "900 15px Segoe UI, sans-serif";
+      ctx.fillText(toy.label, bx + bw / 2, by + bh - 12);
+
+      toyBtnRects.push({ toy: toy, x: bx, y: by, w: bw, h: bh });
+    }
+
+    // Eddan står framför leksakshyllan!
+    const anyPlaying = TOYS.some((t) => t.anim > 0);
+    App.drawPlayerCharacter(ctx, cw * 0.5, floorY + 12, 1.25, App.state.player, 0, anyPlaying ? performance.now() * 0.01 : undefined);
+  }
+
+  function drawIceCreamCone(ctx, x, y, scale, ic) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+    // Våffelstrut
+    ctx.fillStyle = "#d97706";
+    ctx.beginPath();
+    ctx.moveTo(-14, 0);
+    ctx.lineTo(14, 0);
+    ctx.lineTo(0, 34);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = "#b45309";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(-8, 6);
+    ctx.lineTo(5, 18);
+    ctx.moveTo(8, 6);
+    ctx.lineTo(-5, 18);
+    ctx.stroke();
+    // Glasskula
+    ctx.fillStyle = ic.scoop;
+    ctx.beginPath();
+    ctx.arc(0, -8, 17, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(-9, 1, 8, 0, Math.PI * 2);
+    ctx.arc(9, 1, 8, 0, Math.PI * 2);
+    ctx.fill();
+    // Topping
+    ctx.font = "18px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(ic.topping, 0, -22);
+    ctx.restore();
+  }
+
+  function renderIceCreamRoom(ctx, cw, ch) {
+    // Ljust, glatt glasscafé!
+    const bg = ctx.createLinearGradient(0, 0, 0, ch);
+    bg.addColorStop(0, "#dbeafe");
+    bg.addColorStop(0.68, "#eff6ff");
+    bg.addColorStop(1, "#bfdbfe");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, cw, ch);
+
+    const floorY = Math.round(ch * 0.68);
+    ctx.fillStyle = "#fef3c7";
+    ctx.fillRect(0, floorY, cw, ch - floorY);
+
+    // Röd-vit markis över glassdisken!
+    const counterW = Math.min(660, cw - 60);
+    const counterX = (cw - counterW) / 2;
+    const awningY = Math.max(72, ch * 0.12);
+    const stripes = 10;
+    const sw = counterW / stripes;
+    for (let i = 0; i < stripes; i++) {
+      ctx.fillStyle = i % 2 === 0 ? "#ef4444" : "#ffffff";
+      roundRect(ctx, counterX + i * sw, awningY, sw + 1, 34, 8);
+      ctx.fill();
+    }
+
+    ctx.fillStyle = "#1e3a8a";
+    ctx.font = "900 22px Segoe UI, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("🍦 VÅNING 3 · VÄLJ EN GLASS!", cw / 2, awningY + 66);
+
+    // 3 stora klickbara glasskort på glassdisken!
+    const cardY = awningY + 86;
+    const cardH = Math.min(185, floorY - cardY - 46);
+    const gap = 20;
+    const cardW = (counterW - gap * 2) / 3;
+    iceBtnRects = [];
+
+    for (let i = 0; i < ICECREAMS.length; i++) {
+      const ic = ICECREAMS[i];
+      const bx = counterX + i * (cardW + gap);
+      const selected = chosenIceCream && chosenIceCream.id === ic.id;
+
+      ctx.fillStyle = selected ? "#fef9c3" : "#ffffff";
+      ctx.strokeStyle = selected ? "#f59e0b" : "#93c5fd";
+      ctx.lineWidth = selected ? 5 : 4;
+      roundRect(ctx, bx, cardY, cardW, cardH, 22);
+      ctx.fill();
+      ctx.stroke();
+
+      drawIceCreamCone(ctx, bx + cardW / 2, cardY + cardH * 0.44, 1.35, ic);
+
+      ctx.fillStyle = ic.accent;
+      ctx.font = "900 15px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(ic.label, bx + cardW / 2, cardY + cardH - 16);
+
+      iceBtnRects.push({ ic: ic, x: bx, y: cardY, w: cardW, h: cardH });
+    }
+
+    // Eddan står nöjd och håller sin valda glass i handen!
+    const edX = cw * 0.5;
+    const edY = floorY + 14;
+    const bounce = Math.sin(iceCreamBounce * Math.PI) * 10;
+    App.drawPlayerCharacter(ctx, edX, edY - bounce, 1.25, App.state.player, 0);
+    if (chosenIceCream) {
+      drawIceCreamCone(ctx, edX + 30, edY - 12 - bounce, 0.82, chosenIceCream);
+    }
+  }
+
+  function renderRooftopRoom(ctx, cw, ch, time) {
+    // Klarblå sommarhimmel över hela Eddans Stad!
+    const sky = ctx.createLinearGradient(0, 0, 0, ch * 0.65);
+    sky.addColorStop(0, "#38bdf8");
+    sky.addColorStop(0.65, "#bae6fd");
+    sky.addColorStop(1, "#e0f2fe");
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, cw, ch);
+
+    // Sol & långsamma moln
+    ctx.fillStyle = "#fde047";
+    ctx.beginPath();
+    ctx.arc(cw * 0.86, ch * 0.14, 34, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "rgba(255,255,255,0.88)";
+    for (let i = 0; i < 4; i++) {
+      const cx = ((time * 12 + i * 320) % (cw + 160)) - 80;
+      const cy = ch * 0.14 + (i % 2) * 34;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 22, 0, Math.PI * 2);
+      ctx.arc(cx + 22, cy - 6, 26, 0, Math.PI * 2);
+      ctx.arc(cx + 46, cy, 20, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Mjuk horisont & grön stadssilhuett (Eddans egen stad sedd uppifrån!)
+    const cityTop = Math.round(ch * 0.34);
+    const railY = Math.round(ch * 0.62);
+
+    // Kullar bakom staden
+    ctx.fillStyle = "#4ade80";
+    ctx.beginPath();
+    ctx.moveTo(0, cityTop + 26);
+    for (let x = 0; x <= cw + 80; x += 80) {
+      ctx.lineTo(x, cityTop - 10 - Math.sin(x * 0.005) * 18);
+    }
+    ctx.lineTo(cw, railY + 20);
+    ctx.lineTo(0, railY + 20);
+    ctx.closePath();
+    ctx.fill();
+
+    // Stadens stora gröna park och vägar i miniatyr!
+    ctx.fillStyle = "#86efac";
+    ctx.fillRect(0, cityTop + 22, cw, railY - cityTop);
+
+    // Liten grusväg tvärs genom staden
+    ctx.fillStyle = "#f4e2b8";
+    ctx.fillRect(0, cityTop + 86, cw, 16);
+
+    // Parkdammen i mitten
+    ctx.fillStyle = "#38bdf8";
+    ctx.beginPath();
+    ctx.ellipse(cw * 0.48, cityTop + 128, 56, 22, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Järnvägsspår + litet rullande minitåg i fjärran!!
+    const railTrackY = cityTop + 34;
+    ctx.fillStyle = "#94a3b8";
+    ctx.fillRect(0, railTrackY, cw, 8);
+    ctx.fillStyle = "#475569";
+    ctx.fillRect(0, railTrackY + 2, cw, 2);
+    // Minitåget som glider förbi!
+    ctx.fillStyle = "#1d74d8";
+    roundRect(ctx, roofTrainX, railTrackY - 12, 96, 13, 4);
+    ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(roofTrainX + 4, railTrackY - 5, 88, 3);
+    ctx.fillStyle = "#bae6fd";
+    for (let wi = 0; wi < 6; wi++) {
+      ctx.fillRect(roofTrainX + 8 + wi * 14, railTrackY - 10, 9, 4);
+    }
+
+    // Stadens kända byggnader i miniatyr (klickbara med namn!)
+    roofLandmarkRects = [];
+    const landmarks = [
+      { label: "🏒 SÖDERTÄLJE", x: cw * 0.16, y: cityTop + 44, w: 96, h: 48, col: "#0b66c3", acc: "#ffd700" },
+      { label: "🎤 KONSERT",    x: cw * 0.41, y: cityTop + 34, w: 112, h: 54, col: "#7e22ce", acc: "#f472b6" },
+      { label: "⚽ HAMMARBY",   x: cw * 0.64, y: cityTop + 44, w: 96, h: 48, col: "#00843d", acc: "#ffffff" },
+      { label: "🚆 TÅGSTATION", x: cw * 0.82, y: cityTop + 50, w: 86, h: 44, col: "#c83232", acc: "#facc15" }
+    ];
+    for (const lm of landmarks) {
+      ctx.fillStyle = "#ffffff";
+      ctx.strokeStyle = lm.col;
+      ctx.lineWidth = 3;
+      roundRect(ctx, lm.x, lm.y, lm.w, lm.h, 8);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = lm.col;
+      roundRect(ctx, lm.x - 3, lm.y - 4, lm.w + 6, 16, 6);
+      ctx.fill();
+      ctx.fillStyle = lm.acc;
+      ctx.fillRect(lm.x + 6, lm.y + 8, lm.w - 12, 4);
+
+      if (lm.label.includes("KONSERT")) {
+        // Små blinkande scenlampor!
+        const lcols = ["#fde047", "#f472b6", "#38bdf8", "#4ade80"];
+        for (let i = 0; i < 5; i++) {
+          ctx.fillStyle = lcols[(i + Math.floor(time * 3)) % lcols.length];
+          ctx.beginPath();
+          ctx.arc(lm.x + 14 + i * 21, lm.y + 3, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.fillStyle = "#1e293b";
+      ctx.font = "900 10px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(lm.label, lm.x + lm.w / 2, lm.y + lm.h - 10);
+
+      roofLandmarkRects.push(lm);
+    }
+
+    // Små dekorativa träd i utsikten
+    [0.08, 0.32, 0.56, 0.77, 0.94].forEach((xf, i) => {
+      const tx = cw * xf;
+      const ty = cityTop + 112 + (i % 2) * 18;
+      ctx.fillStyle = "#16a34a";
+      ctx.beginPath();
+      ctx.arc(tx, ty, 13, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Takterrassens golv & glasräcke i förgrunden!
+    ctx.fillStyle = "#e2e8f0";
+    ctx.fillRect(0, railY + 26, cw, ch - railY);
+    // Glasräcke
+    ctx.fillStyle = "rgba(224, 242, 254, 0.32)";
+    ctx.fillRect(0, railY - 18, cw, 44);
+    ctx.fillStyle = "#475569";
+    ctx.fillRect(0, railY - 22, cw, 7);
+    for (let rx = 30; rx < cw; rx += 95) {
+      ctx.fillRect(rx, railY - 20, 6, 48);
+    }
+
+    // Blomlådor på takterrassen
+    [cw * 0.2, cw * 0.8].forEach((bx) => {
+      ctx.fillStyle = "#b45309";
+      roundRect(ctx, bx - 44, railY + 12, 88, 24, 6);
+      ctx.fill();
+      ctx.font = "22px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("🌻 🌷 🌼", bx, railY + 14);
+    });
+
+    // Gul utsiktskikare på stolpe!
+    const binX = cw * 0.63;
+    ctx.fillStyle = "#475569";
+    ctx.fillRect(binX - 4, railY - 24, 8, 56);
+    ctx.fillStyle = "#facc15";
+    roundRect(ctx, binX - 18, railY - 38, 36, 16, 6);
+    ctx.fill();
+    ctx.fillStyle = "#1e293b";
+    ctx.beginPath();
+    ctx.arc(binX + 14, railY - 30, 5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Eddan på takterrassen som vinkar ut över sin stad!
+    App.drawPlayerCharacter(ctx, cw * 0.48, railY + 24, 1.22, App.state.player, 0, time * 4.5);
+
+    // Skylt överst
+    ctx.fillStyle = "rgba(15, 23, 42, 0.72)";
+    roundRect(ctx, cw / 2 - 190, Math.max(66, ch * 0.1), 380, 38, 19);
+    ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "900 18px Segoe UI, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("🌤️ UTSIKT ÖVER EDDANS STAD", cw / 2, Math.max(66, ch * 0.1) + 25);
+
+    // Glad pop-up-skylt när man klickar på en byggnad i utsikten!
+    if (roofSpotlight.timer > 0) {
+      ctx.save();
+      ctx.fillStyle = "#fef08a";
+      ctx.strokeStyle = "#f59e0b";
+      ctx.lineWidth = 3;
+      roundRect(ctx, roofSpotlight.x - 86, roofSpotlight.y - 44, 172, 34, 14);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "900 15px Segoe UI, sans-serif";
+      ctx.fillText(roofSpotlight.text, roofSpotlight.x, roofSpotlight.y - 22);
+      ctx.restore();
+    }
+  }
+
+  function renderElevator(ctx, cw, ch, time) {
+    if (elevRoom === "toys") { renderToysRoom(ctx, cw, ch); return; }
+    if (elevRoom === "icecream") { renderIceCreamRoom(ctx, cw, ch); return; }
+    if (elevRoom === "rooftop") { renderRooftopRoom(ctx, cw, ch, time); return; }
+
     const curIdx = Math.max(0, Math.min(3, Math.round(elevFloor) - 1));
     const floorInfo = FLOORS[curIdx];
 
@@ -7597,24 +8084,42 @@ window.EddansStad = window.EddansStad || {};
     const shaftTop = Math.max(82, ch * 0.14);
     const shaftH = Math.min(410, ch * 0.62);
 
-    const decoX = Math.max(24, shaftX - 240);
+    // Klickbart våningskort till vänster om hissen (man kan kliva ut direkt här!)
+    const decoX = Math.max(24, shaftX - 245);
+    const decoW = Math.min(215, shaftX - decoX - 24);
+    elevStepOutRect = null;
     if (shaftX > 160) {
       ctx.fillStyle = "#ffffff";
       ctx.strokeStyle = floorInfo.accent;
       ctx.lineWidth = 4;
-      roundRect(ctx, decoX, shaftTop + 55, Math.min(210, shaftX - decoX - 24), 190, 22);
+      roundRect(ctx, decoX, shaftTop + 48, decoW, 226, 22);
       ctx.fill();
       ctx.stroke();
+      const boxCx = decoX + decoW / 2;
       ctx.fillStyle = floorInfo.accent;
       ctx.font = "900 18px Segoe UI, sans-serif";
       ctx.textAlign = "center";
-      const boxCx = decoX + Math.min(210, shaftX - decoX - 24) / 2;
-      ctx.fillText("VÅNING " + floorInfo.num, boxCx, shaftTop + 88);
+      ctx.fillText("VÅNING " + floorInfo.num, boxCx, shaftTop + 80);
       ctx.fillStyle = "#1e293b";
       ctx.font = "900 16px Segoe UI, sans-serif";
-      ctx.fillText(floorInfo.label, boxCx, shaftTop + 114);
-      ctx.font = "36px sans-serif";
-      ctx.fillText(floorInfo.items.join(" "), boxCx, shaftTop + 180);
+      ctx.fillText(floorInfo.label, boxCx, shaftTop + 106);
+      ctx.font = "34px sans-serif";
+      ctx.fillText(floorInfo.items.join(" "), boxCx, shaftTop + 162);
+
+      // Tydlig grön "KLIV UT"-knapp direkt på våningskortet när dörrarna är öppna!
+      if (elevPhase === "open") {
+        const bx = decoX + 18;
+        const by = shaftTop + 196;
+        const bw = decoW - 36;
+        const bh = 52;
+        ctx.fillStyle = "#22c55e";
+        roundRect(ctx, bx, by, bw, bh, 18);
+        ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "900 17px Segoe UI, sans-serif";
+        ctx.fillText("🚪 KLIV UT!", boxCx, by + 32);
+        elevStepOutRect = { x: decoX, y: shaftTop + 48, w: decoW, h: 226 };
+      }
     }
 
     ctx.fillStyle = "#cbd5e1";
@@ -7716,11 +8221,11 @@ window.EddansStad = window.EddansStad || {};
         ctx.fillStyle = active ? "#ffffff" : "rgba(255,255,255,0.65)";
         ctx.strokeStyle = active ? f.accent : "transparent";
         ctx.lineWidth = 3;
-        roundRect(ctx, mapX, by, 150, 46, 14);
+        roundRect(ctx, mapX, by, 165, 46, 14);
         ctx.fill();
         ctx.stroke();
         ctx.fillStyle = "#0f172a";
-        ctx.font = "900 14px Segoe UI, sans-serif";
+        ctx.font = "900 13px Segoe UI, sans-serif";
         ctx.textAlign = "left";
         ctx.fillText(f.icon + " " + f.label, mapX + 12, by + 29);
       }
@@ -7978,13 +8483,23 @@ window.EddansStad = window.EddansStad || {};
     const parkBar = document.getElementById("mall-bar-parking");
     const washBar = document.getElementById("mall-bar-carwash");
     const elevBar = document.getElementById("mall-bar-elevator");
+    const roomBar = document.getElementById("mall-bar-floorroom");
     const checkBar = document.getElementById("mall-bar-checkout");
     const inWash = subMode === "parking" && washCar !== null;
+    const inRoom = subMode === "elevator" && elevRoom !== null;
 
     if (parkBar) parkBar.classList.toggle("hidden", subMode !== "parking" || inWash);
     if (washBar) washBar.classList.toggle("hidden", !inWash);
-    if (elevBar) elevBar.classList.toggle("hidden", subMode !== "elevator");
+    if (elevBar) elevBar.classList.toggle("hidden", subMode !== "elevator" || inRoom);
+    if (roomBar) roomBar.classList.toggle("hidden", !inRoom);
     if (checkBar) checkBar.classList.toggle("hidden", subMode !== "checkout");
+
+    const stepOutBtn = document.getElementById("btn-elev-stepout");
+    if (stepOutBtn) {
+      const f = FLOORS[Math.max(0, Math.min(3, Math.round(elevFloor) - 1))];
+      stepOutBtn.textContent = "🚪 KLIV UT: " + f.label;
+      stepOutBtn.classList.toggle("hidden", elevPhase !== "open");
+    }
 
     const lightBtn = document.getElementById("btn-mall-light");
     if (lightBtn) {
@@ -8011,6 +8526,7 @@ window.EddansStad = window.EddansStad || {};
     setTab: function (tab) {
       App.audio.sfxClick();
       dragState = null;
+      elevRoom = null;
       subMode = tab;
       updateMallButtonsUI();
     },
@@ -8050,6 +8566,14 @@ window.EddansStad = window.EddansStad || {};
 
     goFloor: function (num) {
       callElevatorTo(num);
+    },
+
+    stepOut: function () {
+      stepOutOfElevator();
+    },
+
+    backToElev: function () {
+      backToElevator();
     },
 
     toggleElevDoors: function () {
@@ -8237,6 +8761,49 @@ window.EddansStad = window.EddansStad || {};
           }
         }
       } else if (subMode === "elevator") {
+        if (elevRoom === "toys") {
+          for (const r of toyBtnRects) {
+            if (sx >= r.x && sx <= r.x + r.w && sy >= r.y && sy <= r.y + r.h) {
+              playToy(r.toy.id, r.x + r.w / 2, r.y + r.h / 2);
+              return;
+            }
+          }
+          return;
+        }
+        if (elevRoom === "icecream") {
+          for (const r of iceBtnRects) {
+            if (sx >= r.x && sx <= r.x + r.w && sy >= r.y && sy <= r.y + r.h) {
+              pickIceCream(r.ic.id, r.x + r.w / 2, r.y + r.h / 2);
+              return;
+            }
+          }
+          return;
+        }
+        if (elevRoom === "rooftop") {
+          for (const lm of roofLandmarkRects) {
+            if (sx >= lm.x - 10 && sx <= lm.x + lm.w + 10 && sy >= lm.y - 10 && sy <= lm.y + lm.h + 10) {
+              roofSpotlight = { text: lm.label + "!", x: lm.x + lm.w / 2, y: lm.y, timer: 2.6 };
+              App.audio.sfxHeart();
+              spawnParticles(lm.x + lm.w / 2, lm.y, ["⭐", "✨"], 8);
+              return;
+            }
+          }
+          // Klick på minitåget i utsikten!
+          if (sx >= roofTrainX - 10 && sx <= roofTrainX + 110 && Math.abs(sy - (Math.round(window.innerHeight * 0.34) + 28)) < 36) {
+            roofSpotlight = { text: "🚆 TÅGET!", x: roofTrainX + 48, y: Math.round(window.innerHeight * 0.34) + 20, timer: 2.6 };
+            App.audio.sfxTrainHorn("modern");
+            spawnParticles(roofTrainX + 48, Math.round(window.innerHeight * 0.34) + 20, ["🎵", "🚆"], 8);
+          }
+          return;
+        }
+
+        // I hissen: klick på "KLIV UT"-rutan!
+        if (elevStepOutRect && elevPhase === "open" &&
+            sx >= elevStepOutRect.x && sx <= elevStepOutRect.x + elevStepOutRect.w &&
+            sy >= elevStepOutRect.y && sy <= elevStepOutRect.y + elevStepOutRect.h) {
+          stepOutOfElevator();
+          return;
+        }
         for (const b of elevBtnRects) {
           if (Math.hypot(sx - b.x, sy - b.y) <= b.r) {
             callElevatorTo(b.floor);
@@ -8273,7 +8840,7 @@ window.EddansStad = window.EddansStad || {};
 
     render: function (ctx, cw, ch, time) {
       if (subMode === "parking") renderParking(ctx, cw, ch, time);
-      else if (subMode === "elevator") renderElevator(ctx, cw, ch);
+      else if (subMode === "elevator") renderElevator(ctx, cw, ch, time);
       else if (subMode === "checkout") renderCheckout(ctx, cw, ch);
 
       for (const pt of particles) {
@@ -9279,6 +9846,8 @@ window.EddansStad = window.EddansStad || {};
       btn.addEventListener("click", () => App.mall.goFloor(Number(btn.dataset.floor)));
     });
     document.getElementById("btn-elev-door").addEventListener("click", () => App.mall.toggleElevDoors());
+    document.getElementById("btn-elev-stepout").addEventListener("click", () => App.mall.stepOut());
+    document.getElementById("btn-elev-back").addEventListener("click", () => App.mall.backToElev());
     document.getElementById("btn-checkout-receipt").addEventListener("click", () => App.mall.checkoutReceipt());
     document.getElementById("btn-checkout-clear").addEventListener("click", () => App.mall.checkoutClear());
 
