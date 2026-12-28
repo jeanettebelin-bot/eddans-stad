@@ -9294,6 +9294,14 @@ window.EddansStad = window.EddansStad || {};
   let subMode = "drive";
   let particles = [];
 
+  // Mjuk, varm övergångstoning mellan Bilturen och Bondgården (noll hackiga bildbyten!)
+  let sceneFade = { active: false, alpha: 0, dir: 1, nextMode: null };
+
+  function startSmoothSwitch(targetMode) {
+    if (sceneFade.active && sceneFade.nextMode === targetMode) return;
+    sceneFade = { active: true, alpha: 0, dir: 1, nextMode: targetMode };
+  }
+
   function roundRect(ctx, x, y, w, h, r) {
     ctx.beginPath();
     ctx.moveTo(x + r, y);
@@ -9488,21 +9496,25 @@ window.EddansStad = window.EddansStad || {};
       }
     }
 
-    // Ankfamilj som knallar över vägen!
+    // Ankfamilj som knallar över vägen (och sen stannar kvar och guppar i den lilla dammen nedanför vägen!)
     const distToDucks = duckCrossPos - driveDist;
-    if (!ducksPassed && distToDucks < 210 && distToDucks > -30) {
-      duckProgress += dt * 0.34;
-      if (duckProgress >= 1.15) {
+    if (distToDucks < 210 && duckProgress < 1.25) {
+      duckProgress = Math.min(1.25, duckProgress + dt * 0.34);
+      if (duckProgress >= 1.05) {
         ducksPassed = true;
       }
     }
 
     const stoppedAtLight = roadLightState !== "green" && distToLight < 115 && distToLight > 15;
     const stoppedForDucks = !ducksPassed && distToDucks < 120 && distToDucks > 15;
+    const approachingBarn = driveDist >= ROAD_LENGTH - 150;
 
     let targetSpeed = 0;
     if (stoppedAtLight || stoppedForDucks || pressingBrake) {
       targetSpeed = 0;
+    } else if (approachingBarn) {
+      // Bromsar in mjukt framför bondgården!
+      targetSpeed = Math.max(32, (ROAD_LENGTH - driveDist) * 0.9);
     } else if (pressingGas) {
       targetSpeed = 240;
     } else if (autoCruise) {
@@ -9512,10 +9524,11 @@ window.EddansStad = window.EddansStad || {};
     driveSpeed += (targetSpeed - driveSpeed) * Math.min(1, dt * 4.5);
     driveDist += driveSpeed * dt;
 
-    // Framme vid Bondgården!
-    if (driveDist >= ROAD_LENGTH) {
+    // Framme vid Bondgården -> mjuk, solig övergång istället för tvärt klipp!
+    if (driveDist >= ROAD_LENGTH - 8 && !sceneFade.active) {
       driveDist = ROAD_LENGTH;
-      enterFarm();
+      App.audio.sfxHeart();
+      startSmoothSwitch("farm");
     }
   }
 
@@ -9903,38 +9916,49 @@ window.EddansStad = window.EddansStad || {};
       roadLightRect = { x: lx - 36, y: roadY - 190, w: 72, h: 120 };
     }
 
-    // Riktig gullig tecknad ankfamilj som går UT GENOM öppningen i staketet och rakt över vägen!
+    // Riktig gullig tecknad ankfamilj som går UT GENOM öppningen i staketet, över vägen och ner i sin lilla blå damm!
     const dx = worldToScreen(duckCrossPos + 45);
-    if (!ducksPassed && dx > -80 && dx < cw + 80) {
+    if (dx > -120 && dx < cw + 120) {
+      // Liten blå ankdamm i gräset på nedre sidan vägen som ankorna går till!
+      const pondY = roadY + 96;
+      ctx.fillStyle = "#60c5f1";
+      ctx.beginPath();
+      ctx.ellipse(dx + 6, pondY, 54, 20, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,0.45)";
+      ctx.beginPath();
+      ctx.ellipse(dx - 8 + Math.sin(time * 2) * 3, pondY - 4, 16, 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+
       const startY = roadY - 62;
-      const endY = roadY + 78;
-      const leadY = startY + Math.min(1, duckProgress) * (endY - startY);
+      const endY = pondY - 2;
+      const clampedProg = Math.min(1, duckProgress / 1.15);
+      const leadY = startY + clampedProg * (endY - startY);
+      const inPond = clampedProg >= 0.98;
 
       const drawCuteDuck = (x, y, s, isMom, phase) => {
-        const waddle = Math.sin(time * 9 + phase) * 2.2;
+        const waddle = inPond ? Math.sin(time * 2.5 + phase) * 3.5 : Math.sin(time * 9 + phase) * 2.2;
+        const bob = inPond ? Math.sin(time * 3 + phase) * 1.5 : 0;
         ctx.save();
-        ctx.translate(x + waddle, y);
+        ctx.translate(x + waddle, y + bob);
         ctx.scale(s, s);
-        // Små oranga fötter
-        ctx.fillStyle = "#f97316";
-        ctx.fillRect(-5, 7, 4, 4);
-        ctx.fillRect(2, 7, 4, 4);
-        // Kropp
+        if (!inPond) {
+          ctx.fillStyle = "#f97316";
+          ctx.fillRect(-5, 7, 4, 4);
+          ctx.fillRect(2, 7, 4, 4);
+        }
         ctx.fillStyle = isMom ? "#f8fafc" : "#fde047";
         ctx.beginPath();
         ctx.ellipse(0, 1, 11, 8, 0, 0, Math.PI * 2);
         ctx.fill();
-        // Huvud
         ctx.fillStyle = isMom ? "#15803d" : "#facc15";
         ctx.beginPath();
         ctx.arc(0, -8, 6.5, 0, Math.PI * 2);
         ctx.fill();
-        // Orange näbb
         ctx.fillStyle = "#f97316";
         ctx.beginPath();
         ctx.ellipse(0, -4, 4.5, 2.5, 0, 0, Math.PI * 2);
         ctx.fill();
-        // Ögon
         ctx.fillStyle = "#0f172a";
         ctx.beginPath();
         ctx.arc(-2.5, -9, 1.3, 0, Math.PI * 2);
@@ -9943,11 +9967,14 @@ window.EddansStad = window.EddansStad || {};
         ctx.restore();
       };
 
-      // 3 små gula ankungar på rad bakom mamma anka (går i öppningen!)
-      drawCuteDuck(dx + 10, leadY - 40, 0.56, false, 2.4);
-      drawCuteDuck(dx + 6,  leadY - 26, 0.60, false, 1.2);
-      drawCuteDuck(dx + 2,  leadY - 13, 0.62, false, 0.5);
-      drawCuteDuck(dx,      leadY,      1.0,  true,  0);
+      // Ankungarna följer efter ända ner i dammen och guppar sen glatt bredvid mamma anka!
+      const u1Y = Math.min(pondY - 4, leadY - 38 + (inPond ? 32 : 0));
+      const u2Y = Math.min(pondY - 2, leadY - 25 + (inPond ? 22 : 0));
+      const u3Y = Math.min(pondY,     leadY - 12 + (inPond ? 10 : 0));
+      drawCuteDuck(dx + (inPond ? 28 : 10), u1Y, 0.56, false, 2.4);
+      drawCuteDuck(dx + (inPond ? 16 : 6),  u2Y, 0.60, false, 1.2);
+      drawCuteDuck(dx + (inPond ? -18 : 2), u3Y, 0.62, false, 0.5);
+      drawCuteDuck(dx,                      leadY, 1.0, true, 0);
     }
 
     // Eddans bil!
@@ -10536,12 +10563,9 @@ window.EddansStad = window.EddansStad || {};
     },
 
     setTab: function (tab) {
+      if (tab === subMode) return;
       App.audio.sfxClick();
-      subMode = tab;
-      if (tab === "drive" && driveDist >= ROAD_LENGTH - 10) {
-        resetDrive();
-      }
-      updateCountryUI();
+      startSmoothSwitch(tab);
     },
 
     toggleCruise: function () {
@@ -10626,6 +10650,28 @@ window.EddansStad = window.EddansStad || {};
     },
 
     update: function (dt, keys, cw, ch) {
+      // Mjuk kors-toning mellan Biltur och Bondgård
+      if (sceneFade.active) {
+        if (sceneFade.dir === 1) {
+          sceneFade.alpha = Math.min(1, sceneFade.alpha + dt * 1.9);
+          if (sceneFade.alpha >= 1) {
+            if (sceneFade.nextMode === "farm") {
+              enterFarm();
+            } else {
+              subMode = "drive";
+              if (driveDist >= ROAD_LENGTH - 10) resetDrive();
+              updateCountryUI();
+            }
+            sceneFade.dir = -1;
+          }
+        } else {
+          sceneFade.alpha = Math.max(0, sceneFade.alpha - dt * 1.6);
+          if (sceneFade.alpha <= 0) {
+            sceneFade.active = false;
+          }
+        }
+      }
+
       if (subMode === "drive") updateDrive(dt, keys, cw, ch);
       else updateFarm(dt);
 
@@ -10648,6 +10694,25 @@ window.EddansStad = window.EddansStad || {};
         ctx.font = Math.round(pt.size) + "px sans-serif";
         ctx.textAlign = "center";
         ctx.fillText(pt.emoji, pt.x, pt.y);
+        ctx.restore();
+      }
+
+      // Varm, mjuk sol-toning vid övergång mellan landsväg och bondgård!
+      if (sceneFade.active && sceneFade.alpha > 0.01) {
+        ctx.save();
+        ctx.globalAlpha = sceneFade.alpha;
+        ctx.fillStyle = "#fef9c3";
+        ctx.fillRect(0, 0, cw, ch);
+        if (sceneFade.alpha > 0.55) {
+          ctx.fillStyle = "#15803d";
+          ctx.font = "900 28px Segoe UI, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(
+            sceneFade.nextMode === "farm" ? "🚜 FRAMME VID BONDGÅRDEN!" : "🚗 UT PÅ LANDSVÄGEN!",
+            cw / 2,
+            ch / 2
+          );
+        }
         ctx.restore();
       }
     }
