@@ -2081,8 +2081,8 @@ window.EddansStad = window.EddansStad || {};
     }
   }
 
-  // Delad ritfunktion för Eddans spelarkaraktär (används i staden, garderoben, hockey och fotboll!)
-  App.drawPlayerCharacter = function (ctx, x, y, scale, cfg, walkPhase) {
+  // Delad ritfunktion för Eddans spelarkaraktär (används i staden, garderoben, hockey, fotboll och tågstationen!)
+  App.drawPlayerCharacter = function (ctx, x, y, scale, cfg, walkPhase, waveAngle) {
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(scale, scale);
@@ -2166,15 +2166,21 @@ window.EddansStad = window.EddansStad || {};
     ctx.beginPath();
     ctx.moveTo(-14, -6);
     ctx.lineTo(-20, 6 + legSwing * 0.35);
+    ctx.stroke();
+
+    // Höger arm (kan lyftas för att vinka på perrongen!)
+    const rightHandX = waveAngle !== undefined ? 22 + Math.sin(waveAngle) * 5 : 20;
+    const rightHandY = waveAngle !== undefined ? -20 + Math.cos(waveAngle) * 3 : 6 - legSwing * 0.35;
+    ctx.beginPath();
     ctx.moveTo(14, -6);
-    ctx.lineTo(20, 6 - legSwing * 0.35);
+    ctx.lineTo(rightHandX, rightHandY);
     ctx.stroke();
 
     // Händer
     ctx.fillStyle = cfg.skin || "#c68652";
     ctx.beginPath();
     ctx.arc(-20, 7 + legSwing * 0.35, 3.8, 0, Math.PI * 2);
-    ctx.arc(20, 7 - legSwing * 0.35, 3.8, 0, Math.PI * 2);
+    ctx.arc(rightHandX, rightHandY + (waveAngle !== undefined ? 0 : 1), 3.8, 0, Math.PI * 2);
     ctx.fill();
 
     // Huvud
@@ -4789,12 +4795,32 @@ window.EddansStad = window.EddansStad || {};
     "train_bell"
   ];
 
+  // Små söta resenärer som bor på stationen och går på tågen (riktiga hela gubbar!)
+  const TRAVELER_STYLES = [
+    { jacket: "#ef4444", pants: "#1e3a8a", hat: "#facc15", bag: "#92400e", skin: "#f6caa6" },
+    { jacket: "#10b981", pants: "#334155", hat: "#ec4899", bag: "#0284c7", skin: "#e2a878" },
+    { jacket: "#8b5cf6", pants: "#1f2937", hat: "#38bdf8", bag: "#f59e0b", skin: "#c68652" },
+    { jacket: "#f97316", pants: "#1e293b", hat: "#22c55e", bag: "#be185d", skin: "#f6caa6" }
+  ];
+
   let trains = [];
   let steamPuffs = [];
   let sparkles = [];
   let clouds = [];
   let stars = [];
-  let waitingCar = { x: -120, color: "#ef4444", state: "hidden", timer: 4 };
+
+  // Bil som kör RAKT längs landsvägen över spåren (från kullens krön ända ut ur bild nertill!)
+  let roadCar = {
+    active: false,
+    y: 0,
+    speed: 0,
+    color: "#ef4444",
+    timer: 2.5
+  };
+
+  // Resenärer som väntar på perrongen och kliver in genom de öppna tågdörrarna
+  let travelers = [];
+  let travelerStyleIdx = 0;
 
   // Styrbara tillstånd
   let lightMode = "day";      // day | sunset | night
@@ -4804,7 +4830,7 @@ window.EddansStad = window.EddansStad || {};
   let gateAngle = 0;          // 0 = uppe, 1 = helt nere
   let bellCooldown = 0;
   let clackTimer = 0;
-  let autoSpawnTimer = 1.6;
+  let autoSpawnTimer = 1.4;
   let nextTrackToggle = 2;
   let autoTypeIdx = 0;
   let eddanWaveTimer = 0;
@@ -4814,19 +4840,21 @@ window.EddansStad = window.EddansStad || {};
   let groundPickup = null; // { id, icon, label, xFrac, bobPhase, isBonus }
   let trainsUntilPickup = 1;
 
-  // Layout-cache för klick-träffar
+  // Layout-cache
   let layout = {
     cw: 1200,
     ch: 700,
-    track1Y: 320,
-    track2Y: 420,
-    platformY: 475,
-    crossingX: 165,
+    horizonY: 240,
+    track1Y: 310,
+    track2Y: 405,
+    platformY: 460,
+    crossingX: 155,
+    platformStartX: 235,
+    stationDoorX: 1050,
     eddanX: 600,
     eddanY: 515
   };
 
-  // Initialisera moln och stjärnor en gång
   for (let i = 0; i < 6; i++) {
     clouds.push({
       x: i * 260 + 60,
@@ -4874,9 +4902,30 @@ window.EddansStad = window.EddansStad || {};
     }
   }
 
+  function spawnWaitingTravelers() {
+    // Se till att 2 små hela resenärer promenerar ut från stationshuset och väntar på perrongen!
+    if (travelers.length >= 2) return;
+    const needed = 2 - travelers.length;
+    for (let i = 0; i < needed; i++) {
+      const style = TRAVELER_STYLES[travelerStyleIdx % TRAVELER_STYLES.length];
+      travelerStyleIdx += 1;
+      const waitX = Math.max(layout.platformStartX + 120, layout.cw * (0.44 + (travelers.length + i) * 0.14));
+      travelers.push({
+        style: style,
+        x: layout.stationDoorX - 10 + i * 26,
+        y: layout.platformY + 38,
+        waitX: waitX,
+        targetX: waitX,
+        targetY: layout.platformY + 38,
+        state: "to_wait", // to_wait | waiting | to_door | boarding | done
+        walkPhase: 0,
+        doorX: waitX
+      });
+    }
+  }
+
   function maybeSpawnPickup() {
     if (groundPickup) return;
-    // Hitta första ej samlade tågsaken
     const missing = TRAIN_COLLECTIBLES.filter((id) => !App.state.collection.includes(id));
     if (missing.length > 0) {
       const pickId = missing[0];
@@ -4886,18 +4935,17 @@ window.EddansStad = window.EddansStad || {};
           id: meta.id,
           icon: meta.icon,
           label: meta.label,
-          xFrac: 0.36 + Math.random() * 0.24,
+          xFrac: 0.34 + Math.random() * 0.16,
           bobPhase: 0,
           isBonus: false
         };
       }
     } else {
-      // Alla 5 samlade -> mysig bonusstjärna ibland!
       groundPickup = {
         id: "bonus_star",
         icon: "🌟",
         label: "STJÄRNA",
-        xFrac: 0.38 + Math.random() * 0.24,
+        xFrac: 0.34 + Math.random() * 0.16,
         bobPhase: 0,
         isBonus: true
       };
@@ -4911,11 +4959,25 @@ window.EddansStad = window.EddansStad || {};
     return t.spec.wagons * (wagonW + gap);
   }
 
+  // Returnerar X-koordinater för de öppna dörrarna på ett tåg på spår 2
+  function getTrainDoorXs(t) {
+    const scale = t.track === 1 ? 0.78 : 1.0;
+    const wagonW = 128 * scale;
+    const gap = 10 * scale;
+    const doors = [];
+    for (let i = 0; i < t.spec.wagons; i++) {
+      const isLead = t.dir === 1 ? i === t.spec.wagons - 1 : i === 0;
+      if (!isLead) {
+        doors.push(t.x + i * (wagonW + gap) + wagonW * 0.5);
+      }
+    }
+    return doors;
+  }
+
   function spawnTrain(typeId, preferredTrack) {
     const spec = TRAIN_TYPES[typeId] || TRAIN_TYPES.pendel;
     let track = preferredTrack;
     if (!track) {
-      // Välj ledigt spår
       const busy1 = trains.some((t) => t.track === 1);
       const busy2 = trains.some((t) => t.track === 2);
       if (!busy2 && (nextTrackToggle === 2 || busy1)) {
@@ -4928,29 +4990,19 @@ window.EddansStad = window.EddansStad || {};
         return false;
       }
     } else if (trains.some((t) => t.track === track)) {
-      // Spåret upptaget, försök andra spåret
       const other = track === 1 ? 2 : 1;
       if (trains.some((t) => t.track === other)) return false;
       track = other;
     }
 
-    const dir = track === 1 ? 1 : -1; // Spår 1: vänster->höger, Spår 2: höger->vänster
+    const dir = track === 1 ? 1 : -1;
     const scale = track === 1 ? 0.78 : 1.0;
     const totalLen = spec.wagons * (128 * scale + 10 * scale);
     const startX = dir === 1 ? -totalLen - 80 : layout.cw + 80;
     const shouldStop = track === 2 && stopAtPlatform && spec.canStop;
 
-    // Passagerare för stopp på perrongen
-    const passengers = [];
     if (shouldStop) {
-      const icons = ["🐻", "🐶", "🐱", "🐰", "🦊"];
-      for (let i = 0; i < 3; i++) {
-        passengers.push({
-          icon: icons[(sessionTrains + i) % icons.length],
-          offset: 95 + i * 90,
-          progress: 0
-        });
-      }
+      spawnWaitingTravelers();
     }
 
     const train = {
@@ -4958,15 +5010,13 @@ window.EddansStad = window.EddansStad || {};
       track: track,
       dir: dir,
       x: startX,
-      vx: spec.speed * dir,
       curSpeed: spec.speed,
       wheelPhase: 0,
       phase: "moving", // moving | braking | stopped | departing
       stopTimer: 0,
-      doorOpen: 0,     // 0..1
+      doorOpen: 0,
       shouldStop: shouldStop,
-      stopTargetX: Math.max(260, layout.cw * 0.5 - totalLen * 0.42),
-      passengers: passengers,
+      stopTargetX: Math.max(layout.platformStartX + 35, layout.cw * 0.54 - totalLen * 0.45),
       counted: false,
       steamTimer: 0
     };
@@ -5010,7 +5060,6 @@ window.EddansStad = window.EddansStad || {};
   }
 
   function drawSkyAndScenery(ctx, cw, ch, time) {
-    // Himmel
     const skyGrad = ctx.createLinearGradient(0, 0, 0, ch * 0.58);
     if (lightMode === "day") {
       skyGrad.addColorStop(0, "#62b6f7");
@@ -5027,7 +5076,6 @@ window.EddansStad = window.EddansStad || {};
     ctx.fillStyle = skyGrad;
     ctx.fillRect(0, 0, cw, ch);
 
-    // Stjärnor i nattläge (lugnt, mjukt glödande)
     if (lightMode === "night") {
       for (const st of stars) {
         const a = 0.45 + 0.45 * Math.sin(time * 1.4 + st.p);
@@ -5038,7 +5086,7 @@ window.EddansStad = window.EddansStad || {};
       }
     }
 
-    // Sol eller måne (klickbar uppe till höger!)
+    // Sol eller måne
     const celestialX = cw * 0.84;
     const celestialY = lightMode === "sunset" ? ch * 0.27 : ch * 0.14;
     if (lightMode === "night") {
@@ -5062,7 +5110,7 @@ window.EddansStad = window.EddansStad || {};
       ctx.fill();
     }
 
-    // Mjuka moln
+    // Moln
     ctx.fillStyle = lightMode === "night"
       ? "rgba(148, 163, 184, 0.2)"
       : lightMode === "sunset"
@@ -5081,14 +5129,14 @@ window.EddansStad = window.EddansStad || {};
       ctx.restore();
     }
 
-    const horizonY = layout.track1Y - 66;
+    const horizonY = layout.horizonY;
 
     // Fjärran kullar
     ctx.fillStyle = lightMode === "night" ? "#1e3a2f" : lightMode === "sunset" ? "#5d8759" : "#6ecf68";
     ctx.beginPath();
     ctx.moveTo(0, horizonY + 30);
     for (let x = 0; x <= cw + 80; x += 80) {
-      const y = horizonY - 22 - Math.sin(x * 0.0045) * 26 - Math.cos(x * 0.002) * 18;
+      const y = horizonY - 22 - Math.sin(x * 0.0045) * 24 - Math.cos(x * 0.002) * 16;
       ctx.lineTo(x, y);
     }
     ctx.lineTo(cw, ch);
@@ -5097,7 +5145,7 @@ window.EddansStad = window.EddansStad || {};
     ctx.fill();
 
     // Liten röd svensk stuga i backen
-    const houseX = cw * 0.27;
+    const houseX = cw * 0.29;
     const houseY = horizonY - 26;
     ctx.fillStyle = lightMode === "night" ? "#7f1d1d" : "#c83232";
     ctx.fillRect(houseX, houseY, 46, 30);
@@ -5111,15 +5159,15 @@ window.EddansStad = window.EddansStad || {};
     ctx.lineTo(houseX + 51, houseY);
     ctx.closePath();
     ctx.fill();
-    // Fönster (lyser varmt på kväll/natt!)
     ctx.fillStyle = lightMode === "day" ? "#bae6fd" : "#fde047";
     ctx.fillRect(houseX + 9, houseY + 9, 10, 10);
     ctx.fillRect(houseX + 27, houseY + 9, 10, 10);
 
-    // Träd längs horisonten
-    const treePositions = [0.06, 0.14, 0.36, 0.44, 0.58, 0.66, 0.78, 0.91, 0.96];
+    // Träd längs horisonten (lämna plats för vägen vid crossingX!)
+    const treePositions = [0.04, 0.24, 0.38, 0.48, 0.60, 0.72, 0.84, 0.94];
     for (let i = 0; i < treePositions.length; i++) {
       const tx = cw * treePositions[i];
+      if (Math.abs(tx - layout.crossingX) < 55) continue;
       const ty = horizonY + 8 + (i % 2) * 6;
       ctx.fillStyle = "#7c4a26";
       ctx.fillRect(tx - 4, ty - 14, 8, 22);
@@ -5131,59 +5179,88 @@ window.EddansStad = window.EddansStad || {};
       ctx.fill();
     }
 
-    // Äng ner till spåren
+    // Äng hela vägen ner (även runt vägen till vänster om perrongen!)
     ctx.fillStyle = lightMode === "night" ? "#1a3b2c" : lightMode === "sunset" ? "#6da156" : "#84df65";
-    ctx.fillRect(0, horizonY + 12, cw, ch - horizonY);
+    ctx.fillRect(0, horizonY + 10, cw, ch - horizonY);
+  }
+
+  function drawRoad(ctx, ch) {
+    // Riktig perspektiv-asfaltsväg som går från backkrönet (horizonY + 10) rakt över spåren ända ner till skärmens nederkant!
+    const cx = layout.crossingX;
+    const topY = layout.horizonY + 10;
+    const topHalf = 22;
+    const botHalf = 54;
+
+    // Gruskanter längs vägen
+    ctx.fillStyle = lightMode === "night" ? "#475569" : "#cbd5e1";
+    ctx.beginPath();
+    ctx.moveTo(cx - topHalf - 4, topY);
+    ctx.lineTo(cx + topHalf + 4, topY);
+    ctx.lineTo(cx + botHalf + 6, ch + 10);
+    ctx.lineTo(cx - botHalf - 6, ch + 10);
+    ctx.closePath();
+    ctx.fill();
+
+    // Asfalt
+    ctx.fillStyle = lightMode === "night" ? "#334155" : "#64748b";
+    ctx.beginPath();
+    ctx.moveTo(cx - topHalf, topY);
+    ctx.lineTo(cx + topHalf, topY);
+    ctx.lineTo(cx + botHalf, ch + 10);
+    ctx.lineTo(cx - botHalf, ch + 10);
+    ctx.closePath();
+    ctx.fill();
+
+    // Vit streckad mittlinje hela vägen
+    ctx.strokeStyle = "rgba(248, 250, 252, 0.85)";
+    ctx.setLineDash([12, 12]);
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(cx, topY + 6);
+    ctx.lineTo(cx, ch + 10);
+    ctx.stroke();
+    ctx.setLineDash([]);
   }
 
   function drawTracks(ctx, cw) {
-    // Vägen som korsar järnvägen vid bommen
-    const cx = layout.crossingX;
-    ctx.fillStyle = lightMode === "night" ? "#334155" : "#64748b";
-    ctx.fillRect(cx - 32, layout.track1Y - 62, 64, layout.platformY - layout.track1Y + 75);
-    ctx.strokeStyle = "#f8fafc";
-    ctx.setLineDash([10, 10]);
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(cx, layout.track1Y - 58);
-    ctx.lineTo(cx, layout.platformY + 5);
-    ctx.stroke();
-    ctx.setLineDash([]);
-
     // Kontaktledningsstolpar i bakgrunden
     const poleColor = lightMode === "night" ? "#475569" : "#64748b";
     ctx.strokeStyle = poleColor;
     ctx.lineWidth = 4;
     for (let x = 70; x < cw; x += 210) {
+      if (Math.abs(x - layout.crossingX) < 55) continue;
       ctx.beginPath();
       ctx.moveTo(x, layout.track1Y - 12);
-      ctx.lineTo(x, layout.track1Y - 118);
-      ctx.moveTo(x - 16, layout.track1Y - 112);
-      ctx.lineTo(x + 28, layout.track1Y - 112);
+      ctx.lineTo(x, layout.track1Y - 115);
+      ctx.moveTo(x - 16, layout.track1Y - 109);
+      ctx.lineTo(x + 28, layout.track1Y - 109);
       ctx.stroke();
     }
     ctx.strokeStyle = lightMode === "night" ? "rgba(148,163,184,0.3)" : "rgba(71,85,105,0.4)";
     ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.moveTo(0, layout.track1Y - 108);
-    ctx.lineTo(cw, layout.track1Y - 108);
-    ctx.moveTo(0, layout.track1Y - 94);
-    ctx.lineTo(cw, layout.track1Y - 94);
+    ctx.moveTo(0, layout.track1Y - 105);
+    ctx.lineTo(cw, layout.track1Y - 105);
+    ctx.moveTo(0, layout.track1Y - 91);
+    ctx.lineTo(cw, layout.track1Y - 91);
     ctx.stroke();
 
-    // Rita bägge spåren
+    // Bägge spåren
     [layout.track1Y, layout.track2Y].forEach((ty, idx) => {
       const h = idx === 0 ? 34 : 44;
-      // Grusballast
       ctx.fillStyle = lightMode === "night" ? "#3b3f4a" : "#9ca3af";
       ctx.fillRect(0, ty - h * 0.45, cw, h);
 
-      // Slipers
       ctx.fillStyle = lightMode === "night" ? "#3f2e22" : "#785538";
       const step = idx === 0 ? 22 : 26;
       for (let x = 0; x < cw; x += step) {
         ctx.fillRect(x, ty - h * 0.34, idx === 0 ? 7 : 9, h * 0.68);
       }
+
+      // Plankövergång över spåret där vägen korsar
+      const roadHalf = idx === 0 ? 34 : 40;
+      ctx.fillStyle = lightMode === "night" ? "#475569" : "#78716c";
+      ctx.fillRect(layout.crossingX - roadHalf, ty - h * 0.35, roadHalf * 2, h * 0.7);
 
       // Räls
       ctx.fillStyle = lightMode === "night" ? "#94a3b8" : "#e2e8f0";
@@ -5195,25 +5272,111 @@ window.EddansStad = window.EddansStad || {};
     });
   }
 
-  function drawWaitingCar(ctx) {
-    if (waitingCar.state === "hidden") return;
-    const x = waitingCar.x;
-    const y = layout.track1Y - 46;
+  // Rita bilen framifrån (klipps mjukt vid backkrönet så den rullar fram över kullen!)
+  function drawRoadCar(ctx) {
+    if (!roadCar.active) return;
+    const topY = layout.horizonY + 10;
+    const t = Math.max(0, Math.min(1.15, (roadCar.y - topY) / (layout.ch - topY)));
+    const s = 0.56 + t * 0.62;
+    const laneOffset = 10 + t * 14;
+    const x = layout.crossingX - laneOffset;
+    const y = roadCar.y;
+
     ctx.save();
-    ctx.translate(x, y);
-    ctx.fillStyle = waitingCar.color;
-    roundRect(ctx, -22, -12, 44, 16, 6);
-    ctx.fill();
-    roundRect(ctx, -13, -22, 26, 12, 5);
-    ctx.fill();
-    ctx.fillStyle = "#e0f2fe";
-    ctx.fillRect(-9, -19, 8, 7);
-    ctx.fillRect(2, -19, 8, 7);
-    ctx.fillStyle = "#1f2937";
     ctx.beginPath();
-    ctx.arc(-13, 5, 5, 0, Math.PI * 2);
-    ctx.arc(13, 5, 5, 0, Math.PI * 2);
+    ctx.rect(0, topY, layout.cw, layout.ch - topY + 120);
+    ctx.clip();
+    ctx.translate(x, y);
+    ctx.scale(s, s);
+
+    // Skugga på asfalten
+    ctx.fillStyle = "rgba(15, 23, 42, 0.28)";
+    ctx.beginPath();
+    ctx.ellipse(0, 13, 24, 8, 0, 0, Math.PI * 2);
     ctx.fill();
+
+    // Hjul
+    ctx.fillStyle = "#1f2937";
+    roundRect(ctx, -22, 3, 9, 13, 3);
+    ctx.fill();
+    roundRect(ctx, 13, 3, 9, 13, 3);
+    ctx.fill();
+
+    // Kaross (framifrån)
+    ctx.fillStyle = roadCar.color;
+    roundRect(ctx, -23, -10, 46, 19, 7);
+    ctx.fill();
+    // Tak/hytt
+    roundRect(ctx, -17, -25, 34, 17, 7);
+    ctx.fill();
+
+    // Vindruta + glad liten förare
+    ctx.fillStyle = lightMode === "night" ? "#fde68a" : "#e0f2fe";
+    roundRect(ctx, -13, -22, 26, 11, 4);
+    ctx.fill();
+    ctx.fillStyle = "#334155";
+    ctx.beginPath();
+    ctx.arc(5, -15, 3.8, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Strålkastare
+    ctx.fillStyle = "#fef08a";
+    ctx.beginPath();
+    ctx.arc(-15, -2, 4.2, 0, Math.PI * 2);
+    ctx.arc(15, -2, 4.2, 0, Math.PI * 2);
+    ctx.fill();
+    if (lightMode !== "day") {
+      ctx.fillStyle = "rgba(254, 240, 138, 0.24)";
+      ctx.beginPath();
+      ctx.moveTo(-15, 0);
+      ctx.lineTo(-26, 36);
+      ctx.lineTo(-4, 36);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(15, 0);
+      ctx.lineTo(4, 36);
+      ctx.lineTo(26, 36);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Liten registreringsskylt & grill
+    ctx.fillStyle = "#1e293b";
+    roundRect(ctx, -8, -4, 16, 6, 2);
+    ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(-6, 4, 12, 4);
+
+    ctx.restore();
+  }
+
+  // Bakre bom (ovanför spår 1 så bilen stannar exakt framför den!)
+  function drawBackCrossingGate(ctx) {
+    const cx = layout.crossingX;
+    const baseY = layout.track1Y - 22;
+    const poleX = cx - 34;
+
+    ctx.save();
+    ctx.fillStyle = "#334155";
+    ctx.fillRect(poleX - 3, baseY - 24, 6, 26);
+
+    const pivotX = poleX + 3;
+    const pivotY = baseY - 18;
+    const angle = -Math.PI * 0.45 * (1 - gateAngle);
+    ctx.save();
+    ctx.translate(pivotX, pivotY);
+    ctx.rotate(angle);
+    const barLen = 68;
+    for (let bx = 0; bx < barLen; bx += 14) {
+      ctx.fillStyle = (bx / 14) % 2 === 0 ? "#ef4444" : "#facc15";
+      ctx.fillRect(bx, -3.5, 14, 7);
+    }
+    ctx.fillStyle = "#1e293b";
+    ctx.beginPath();
+    ctx.arc(0, 0, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
     ctx.restore();
   }
 
@@ -5226,17 +5389,14 @@ window.EddansStad = window.EddansStad || {};
     const count = t.spec.wagons;
 
     ctx.save();
-    // Skugga på spåret
     ctx.fillStyle = "rgba(15, 23, 42, 0.22)";
     ctx.fillRect(t.x + 6, baseY + 2, count * (wagonW + gap) - gap - 12, 8 * scale);
 
     for (let i = 0; i < count; i++) {
-      // Loket är längst fram i färdriktningen
       const isLead = t.dir === 1 ? i === count - 1 : i === 0;
       const wx = t.x + i * (wagonW + gap);
       const wy = baseY - wagonH - 10 * scale;
 
-      // Koppel mellan vagnar
       if (i < count - 1) {
         ctx.fillStyle = "#334155";
         ctx.fillRect(wx + wagonW - 2, baseY - 22 * scale, gap + 4, 7 * scale);
@@ -5245,24 +5405,10 @@ window.EddansStad = window.EddansStad || {};
       drawWagon(ctx, t, i, isLead, wx, wy, wagonW, wagonH, scale, time);
     }
 
-    // Passagerare som kliver på vid stopp!
-    if (t.doorOpen > 0.2 && t.passengers.length > 0) {
-      ctx.font = Math.round(26 * scale) + "px sans-serif";
-      ctx.textAlign = "center";
-      for (const p of t.passengers) {
-        const px = t.x + p.offset * scale;
-        const py = baseY + 26 - p.progress * 26;
-        ctx.save();
-        ctx.globalAlpha = Math.max(0, 1 - Math.abs(p.progress - 0.5) * 1.4);
-        ctx.fillText(p.icon, px, py);
-        ctx.restore();
-      }
-    }
-
     ctx.restore();
   }
 
-  function drawWagon(ctx, t, idx, isLead, wx, wy, w, h, s, time) {
+  function drawWagon(ctx, t, idx, isLead, wx, wy, w, h, s) {
     const spec = t.spec;
     const litWindows = lightMode !== "day";
     const winCol = litWindows ? "#fef08a" : "#bae6fd";
@@ -5271,23 +5417,18 @@ window.EddansStad = window.EddansStad || {};
     ctx.translate(wx, wy);
 
     if (spec.id === "steam" && isLead) {
-      // Klassiskt ånglok!
-      // Panna
       ctx.fillStyle = "#1f2937";
       roundRect(ctx, t.dir === 1 ? 8 * s : 34 * s, 14 * s, w - 42 * s, h - 14 * s, 10 * s);
       ctx.fill();
-      // Förarhytt
       const cabX = t.dir === 1 ? 0 : w - 42 * s;
       ctx.fillStyle = "#b91c1c";
       roundRect(ctx, cabX, 0, 42 * s, h, 7 * s);
       ctx.fill();
       ctx.fillStyle = "#111827";
       ctx.fillRect(cabX - 4 * s, -4 * s, 50 * s, 7 * s);
-      // Hyttfönster
       ctx.fillStyle = winCol;
       roundRect(ctx, cabX + 8 * s, 10 * s, 26 * s, 20 * s, 4 * s);
       ctx.fill();
-      // Skorsten + ångdom
       const chimX = t.dir === 1 ? w - 28 * s : 14 * s;
       ctx.fillStyle = "#111827";
       ctx.fillRect(chimX, -10 * s, 14 * s, 26 * s);
@@ -5296,10 +5437,8 @@ window.EddansStad = window.EddansStad || {};
       ctx.beginPath();
       ctx.arc(w * 0.52, 14 * s, 10 * s, Math.PI, 0);
       ctx.fill();
-      // Röd rand + kofångare
       ctx.fillStyle = "#ef4444";
       ctx.fillRect(0, h - 10 * s, w, 10 * s);
-      // Strålkastare
       const frontX = t.dir === 1 ? w : 0;
       ctx.fillStyle = "#fef08a";
       ctx.beginPath();
@@ -5314,7 +5453,6 @@ window.EddansStad = window.EddansStad || {};
         ctx.closePath();
         ctx.fill();
       }
-      // Stora röda ånglokshjul med koppelstång!
       const wheelXs = [22 * s, 56 * s, 90 * s, 114 * s];
       for (const rwx of wheelXs) {
         ctx.fillStyle = "#dc2626";
@@ -5338,14 +5476,11 @@ window.EddansStad = window.EddansStad || {};
     }
 
     if (spec.id === "cargo" && !isLead) {
-      // Olika roliga godsvagnar!
       const cargoKind = idx % 5;
-      // Flak
       ctx.fillStyle = "#334155";
       ctx.fillRect(0, h - 10 * s, w, 10 * s);
 
       if (cargoKind === 0) {
-        // Container (blå)
         ctx.fillStyle = "#2563eb";
         roundRect(ctx, 4 * s, 8 * s, w - 8 * s, h - 18 * s, 5 * s);
         ctx.fill();
@@ -5358,8 +5493,6 @@ window.EddansStad = window.EddansStad || {};
           ctx.stroke();
         }
       } else if (cargoKind === 1) {
-        // Timmervagn med staplade stockar!
-        ctx.fillStyle = "#92400e";
         for (let row = 0; row < 3; row++) {
           ctx.fillStyle = row % 2 === 0 ? "#b45309" : "#92400e";
           roundRect(ctx, 8 * s, h - 22 * s - row * 12 * s, w - 16 * s, 11 * s, 5 * s);
@@ -5370,14 +5503,12 @@ window.EddansStad = window.EddansStad || {};
           ctx.fillRect(px, 10 * s, 5 * s, h - 18 * s);
         });
       } else if (cargoKind === 2) {
-        // Tankvagn (röd-vit)
         ctx.fillStyle = "#ef4444";
         roundRect(ctx, 6 * s, 10 * s, w - 12 * s, h - 22 * s, 18 * s);
         ctx.fill();
         ctx.fillStyle = "#ffffff";
         ctx.fillRect(18 * s, 24 * s, w - 36 * s, 8 * s);
       } else if (cargoKind === 3) {
-        // Biltransportvagn med 3 söta färgglada småbilar!
         const carCols = ["#ef4444", "#38bdf8", "#facc15"];
         for (let c = 0; c < 3; c++) {
           const cx = 10 * s + c * 38 * s;
@@ -5395,7 +5526,6 @@ window.EddansStad = window.EddansStad || {};
           ctx.fill();
         }
       } else {
-        // Gul paketcontainer
         ctx.fillStyle = "#f59e0b";
         roundRect(ctx, 4 * s, 10 * s, w - 8 * s, h - 20 * s, 6 * s);
         ctx.fill();
@@ -5407,7 +5537,6 @@ window.EddansStad = window.EddansStad || {};
       return;
     }
 
-    // Standard / Passagerarvagn / Modernt lok / Festtåg
     let bodyColor = spec.body;
     if (spec.id === "rainbow") {
       const palette = ["#ec4899", "#f59e0b", "#10b981", "#3b82f6", "#8b5cf6"];
@@ -5416,7 +5545,6 @@ window.EddansStad = window.EddansStad || {};
       bodyColor = idx % 2 === 0 ? "#15803d" : "#991b1b";
     }
 
-    // Kaross (strömlinjeformad nos på loket!)
     ctx.fillStyle = bodyColor;
     if (isLead && (spec.id === "express" || spec.id === "pendel")) {
       ctx.beginPath();
@@ -5443,14 +5571,12 @@ window.EddansStad = window.EddansStad || {};
       ctx.fill();
     }
 
-    // Tak och snygg längsgående rand
     ctx.fillStyle = spec.roof;
     roundRect(ctx, 6 * s, -4 * s, w - 12 * s, 8 * s, 4 * s);
     ctx.fill();
     ctx.fillStyle = spec.stripe;
     ctx.fillRect(4 * s, h * 0.62, w - 8 * s, 8 * s);
 
-    // Pantograf på el-tåg
     if ((spec.id === "pendel" || spec.id === "express") && isLead) {
       ctx.strokeStyle = "#475569";
       ctx.lineWidth = 2.5 * s;
@@ -5464,7 +5590,6 @@ window.EddansStad = window.EddansStad || {};
       ctx.stroke();
     }
 
-    // Fönster + små vinkande vänner eller djur!
     const winCount = isLead ? 3 : 4;
     const startWX = isLead && t.dir === -1 ? 26 * s : 10 * s;
     const winW = 20 * s;
@@ -5481,7 +5606,6 @@ window.EddansStad = window.EddansStad || {};
         ctx.textAlign = "center";
         ctx.fillText(rainbowAnimals[idx % rainbowAnimals.length], fx + winW / 2, 27 * s);
       } else if (!isLead && wi === 1 && spec.id !== "cargo") {
-        // Liten glad resenärssiluett
         ctx.fillStyle = "#334155";
         ctx.beginPath();
         ctx.arc(fx + winW / 2, 22 * s, 4.5 * s, 0, Math.PI * 2);
@@ -5503,7 +5627,6 @@ window.EddansStad = window.EddansStad || {};
       ctx.fillRect(doorX + 11 * s + slide, 12 * s, 11 * s, h - 14 * s);
     }
 
-    // Strålkastare på loket
     if (isLead) {
       const fx = t.dir === 1 ? w + 2 * s : -2 * s;
       ctx.fillStyle = "#fef08a";
@@ -5539,10 +5662,95 @@ window.EddansStad = window.EddansStad || {};
     }
   }
 
-  function drawCrossingGate(ctx, time) {
+  // Rita en riktig liten hel resenär (kropp, ben, huvud, mössa, resväska!)
+  function drawTraveler(ctx, tr) {
+    const st = tr.style;
+    const isWalking = tr.state === "to_wait" || tr.state === "to_door" || tr.state === "boarding";
+    const swing = isWalking ? Math.sin(tr.walkPhase) * 5 : 0;
+    const bob = isWalking ? Math.abs(Math.sin(tr.walkPhase)) * 2.5 : 0;
+
+    ctx.save();
+    ctx.translate(tr.x, tr.y);
+    const scale = tr.state === "boarding" ? Math.max(0.68, 0.85 - (layout.platformY + 38 - tr.y) / 360) : 0.85;
+    if (tr.state === "boarding" && tr.y < layout.track2Y - 12) {
+      ctx.globalAlpha = Math.max(0, (tr.y - (layout.track2Y - 30)) / 18);
+    }
+    ctx.scale(scale, scale);
+
+    // Skugga på perrongen
+    ctx.fillStyle = "rgba(0, 0, 0, 0.16)";
+    ctx.beginPath();
+    ctx.ellipse(0, 22, 13, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Ben
+    ctx.strokeStyle = st.pants;
+    ctx.lineWidth = 6;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(-4, 7 - bob * 0.4);
+    ctx.lineTo(-5 - swing * 0.4, 20);
+    ctx.moveTo(4, 7 - bob * 0.4);
+    ctx.lineTo(5 + swing * 0.4, 20);
+    ctx.stroke();
+
+    // Skor
+    ctx.fillStyle = "#1f2937";
+    ctx.beginPath();
+    ctx.ellipse(-5 - swing * 0.4, 21, 5, 2.8, 0, 0, Math.PI * 2);
+    ctx.ellipse(5 + swing * 0.4, 21, 5, 2.8, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.translate(0, -bob);
+
+    // Jacka
+    ctx.fillStyle = st.jacket;
+    roundRect(ctx, -12, -10, 24, 22, 8);
+    ctx.fill();
+
+    // Liten resväska i höger hand!
+    ctx.fillStyle = st.bag;
+    roundRect(ctx, 11, 2, 13, 12, 3);
+    ctx.fill();
+    ctx.strokeStyle = "#451a03";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(14, -1, 7, 4);
+
+    // Huvud
+    ctx.fillStyle = st.skin;
+    ctx.beginPath();
+    ctx.arc(0, -20, 12, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Mössa
+    ctx.fillStyle = st.hat;
+    ctx.beginPath();
+    ctx.arc(0, -23, 12.5, Math.PI, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(0, -35, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Glada ögon och leende
+    ctx.fillStyle = "#1f2937";
+    ctx.beginPath();
+    ctx.arc(-4, -20, 1.8, 0, Math.PI * 2);
+    ctx.arc(4, -20, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#1f2937";
+    ctx.lineWidth = 1.7;
+    ctx.beginPath();
+    ctx.arc(0, -17, 4, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawFrontCrossingGate(ctx, time) {
     const cx = layout.crossingX;
-    const baseY = layout.platformY - 2;
-    const poleX = cx - 44;
+    const baseY = layout.platformY + 18;
+    const poleX = cx - 54;
 
     ctx.save();
     // Kryssmärke-stolpe
@@ -5595,14 +5803,14 @@ window.EddansStad = window.EddansStad || {};
       ctx.fill();
     }
 
-    // Själva järnvägsbommen (roterar mjukt mellan rakt upp och horisontellt!)
+    // Främre järnvägsbommen (täcker hela vägen framför spår 2!)
     const pivotX = poleX + 8;
     const pivotY = baseY - 38;
     const angle = -Math.PI * 0.45 * (1 - gateAngle);
     ctx.save();
     ctx.translate(pivotX, pivotY);
     ctx.rotate(angle);
-    const barLen = 110;
+    const barLen = 104;
     for (let bx = 0; bx < barLen; bx += 18) {
       ctx.fillStyle = (bx / 18) % 2 === 0 ? "#ef4444" : "#facc15";
       ctx.fillRect(bx, -5, 18, 10);
@@ -5618,35 +5826,38 @@ window.EddansStad = window.EddansStad || {};
 
   function drawPlatformAndStation(ctx, cw, ch, time) {
     const py = layout.platformY;
+    const px0 = layout.platformStartX;
 
-    // Perrong-kant & betongyta
+    // Stenperrong som börjar prydligt till HÖGER om vägen!
     ctx.fillStyle = lightMode === "night" ? "#475569" : "#94a3b8";
-    ctx.fillRect(0, py, cw, 16);
+    roundRect(ctx, px0, py, cw - px0 + 20, 18, 10);
+    ctx.fill();
     ctx.fillStyle = lightMode === "night" ? "#334155" : "#e2e8f0";
-    ctx.fillRect(0, py + 16, cw, ch - py);
+    ctx.fillRect(px0, py + 14, cw - px0 + 20, ch - py);
+    // Avrundad vänsterkant på perrongen
+    ctx.fillStyle = lightMode === "night" ? "#475569" : "#94a3b8";
+    ctx.fillRect(px0, py + 10, 6, ch - py);
 
     // Gul säkerhetslinje längs perrongen
     ctx.fillStyle = "#facc15";
-    ctx.fillRect(0, py + 22, cw, 7);
+    ctx.fillRect(px0 + 12, py + 22, cw - px0, 7);
 
     // Rött svenskt stationshus till höger på perrongen
-    const stW = Math.min(250, cw * 0.24);
-    const stX = cw - stW - 28;
-    const stY = py - 98;
+    const stW = Math.min(240, cw * 0.23);
+    const stX = cw - stW - 26;
+    const stY = py - 94;
+    layout.stationDoorX = stX + stW / 2;
+
     ctx.save();
-    // Skugga
     ctx.fillStyle = "rgba(15, 23, 42, 0.2)";
     roundRect(ctx, stX + 8, stY + 18, stW, 132, 12);
     ctx.fill();
-    // Vägg
     ctx.fillStyle = lightMode === "night" ? "#881337" : "#c83232";
     roundRect(ctx, stX, stY + 26, stW, 118, 10);
     ctx.fill();
-    // Vita knutar
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(stX, stY + 26, 8, 118);
     ctx.fillRect(stX + stW - 8, stY + 26, 8, 118);
-    // Tak
     ctx.fillStyle = "#1e293b";
     ctx.beginPath();
     ctx.moveTo(stX - 14, stY + 32);
@@ -5655,7 +5866,7 @@ window.EddansStad = window.EddansStad || {};
     ctx.closePath();
     ctx.fill();
 
-    // Gul stationsklocka med riktig tid!
+    // Gul stationsklocka
     const clkX = stX + stW / 2;
     const clkY = stY + 22;
     ctx.fillStyle = "#facc15";
@@ -5678,29 +5889,29 @@ window.EddansStad = window.EddansStad || {};
     ctx.lineTo(clkX + Math.cos(minAng) * 12, clkY + Math.sin(minAng) * 12);
     ctx.stroke();
 
-    // Skylt "EDDANS STATION"
+    // Skylt
     ctx.fillStyle = "#1e3a8a";
-    roundRect(ctx, stX + 20, stY + 50, stW - 40, 26, 8);
+    roundRect(ctx, stX + 18, stY + 50, stW - 36, 26, 8);
     ctx.fill();
     ctx.fillStyle = "#ffffff";
     ctx.font = "900 13px Segoe UI, sans-serif";
     ctx.textAlign = "center";
     ctx.fillText("EDDANS STATION", clkX, stY + 67);
 
-    // Stationsfönster & dörr
+    // Fönster & dörr
     const winCol = lightMode === "day" ? "#bae6fd" : "#fef08a";
     ctx.fillStyle = winCol;
-    roundRect(ctx, stX + 22, stY + 88, 36, 32, 6);
+    roundRect(ctx, stX + 20, stY + 88, 34, 32, 6);
     ctx.fill();
-    roundRect(ctx, stX + stW - 58, stY + 88, 36, 32, 6);
+    roundRect(ctx, stX + stW - 54, stY + 88, 34, 32, 6);
     ctx.fill();
     ctx.fillStyle = "#78350f";
     roundRect(ctx, clkX - 18, stY + 86, 36, 58, 6);
     ctx.fill();
     ctx.restore();
 
-    // Digital avgångstavla på stolpe
-    const boardX = Math.max(245, cw * 0.26);
+    // Digital avgångstavla
+    const boardX = Math.max(px0 + 18, cw * 0.25);
     const boardY = py - 58;
     ctx.fillStyle = "#334155";
     ctx.fillRect(boardX + 90, boardY + 42, 8, 52);
@@ -5725,8 +5936,8 @@ window.EddansStad = window.EddansStad || {};
     ctx.font = "800 11px Segoe UI, sans-serif";
     ctx.fillText(boardSub, boardX + 95, boardY + 37);
 
-    // Perronglykta (lyser mjukt på kväll/natt)
-    const lampX = cw * 0.65;
+    // Perronglykta
+    const lampX = cw * 0.68;
     ctx.fillStyle = "#334155";
     ctx.fillRect(lampX - 4, py - 88, 8, 128);
     ctx.fillStyle = lightMode === "day" ? "#f8fafc" : "#fef08a";
@@ -5743,33 +5954,35 @@ window.EddansStad = window.EddansStad || {};
       ctx.fill();
     }
 
-    // Perrongbänk
-    const benchX = layout.eddanX - 42;
+    // Perrongbänk (till vänster om Eddan så han står fritt och snyggt!)
+    const benchX = layout.eddanX - 115;
     const benchY = py + 44;
     ctx.fillStyle = "#92400e";
-    roundRect(ctx, benchX, benchY, 84, 14, 4);
+    roundRect(ctx, benchX, benchY, 82, 13, 4);
     ctx.fill();
     ctx.fillStyle = "#b45309";
-    roundRect(ctx, benchX, benchY + 18, 84, 12, 4);
+    roundRect(ctx, benchX, benchY + 17, 82, 11, 4);
     ctx.fill();
     ctx.fillStyle = "#334155";
-    ctx.fillRect(benchX + 10, benchY + 30, 7, 14);
-    ctx.fillRect(benchX + 67, benchY + 30, 7, 14);
+    ctx.fillRect(benchX + 10, benchY + 28, 7, 14);
+    ctx.fillRect(benchX + 65, benchY + 28, 7, 14);
 
-    // Eddan på perrongen (vinkar glatt när ett tåg rullar förbi!)
-    const waving = trains.length > 0 || eddanWaveTimer > 0;
-    const wavePhase = waving ? time * 7 : 0;
-    App.drawPlayerCharacter(ctx, layout.eddanX, layout.eddanY, 1.12, App.state.player, wavePhase);
-    if (waving) {
-      ctx.font = "22px sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText("👋", layout.eddanX + 28, layout.eddanY - 26 + Math.sin(time * 9) * 4);
+    // Resenärer som väntar på perrongen och promenerar in i de öppna dörrarna!
+    for (const tr of travelers) {
+      if (tr.state !== "done") {
+        drawTraveler(ctx, tr);
+      }
     }
+
+    // Eddan på perrongen: står stadigt (walkPhase = 0) och lyfter sin EGEN högra arm för att vinka!
+    const waving = trains.length > 0 || eddanWaveTimer > 0;
+    const waveArg = waving ? time * 7.5 : undefined;
+    App.drawPlayerCharacter(ctx, layout.eddanX, layout.eddanY, 1.12, App.state.player, 0, waveArg);
 
     // Glittrande samlarsak på perrongen!
     if (groundPickup) {
-      const px = cw * groundPickup.xFrac;
-      const pyPos = py + 58 + Math.sin(groundPickup.bobPhase) * 5;
+      const px = Math.max(px0 + 55, cw * groundPickup.xFrac);
+      const pyPos = py + 62 + Math.sin(groundPickup.bobPhase) * 4;
       ctx.save();
       ctx.fillStyle = "rgba(253, 224, 71, 0.35)";
       ctx.beginPath();
@@ -5796,6 +6009,7 @@ window.EddansStad = window.EddansStad || {};
       if (trains.length === 0) {
         autoSpawnTimer = 1.2;
       }
+      spawnWaitingTravelers();
       App.audio.speak("train_intro");
     },
 
@@ -5806,7 +6020,6 @@ window.EddansStad = window.EddansStad || {};
     sendTrain: function (typeId) {
       App.audio.sfxClick();
       if (!spawnTrain(typeId)) {
-        // Båda spåren fulla -> skicka mjuk tut från nuvarande tåg istället
         if (trains[0]) App.audio.sfxTrainHorn(trains[0].spec.hornKind);
       }
     },
@@ -5820,7 +6033,7 @@ window.EddansStad = window.EddansStad || {};
     honk: function () {
       const kind = trains.length > 0 ? trains[0].spec.hornKind : "modern";
       App.audio.sfxTrainHorn(kind);
-      eddanWaveTimer = 1.6;
+      eddanWaveTimer = 1.8;
       if (trains.length > 0) {
         const t = trains[0];
         const fx = t.dir === 1 ? t.x + getTrainLength(t) - 30 : t.x + 30;
@@ -5849,10 +6062,9 @@ window.EddansStad = window.EddansStad || {};
     },
 
     handleClick: function (sx, sy, cw, ch) {
-      // 1. Klick på glittrande samlarsak på perrongen!
       if (groundPickup) {
-        const px = cw * groundPickup.xFrac;
-        const py = layout.platformY + 52;
+        const px = Math.max(layout.platformStartX + 55, cw * groundPickup.xFrac);
+        const py = layout.platformY + 56;
         if (Math.hypot(sx - px, sy - py) < 42) {
           const picked = groundPickup;
           groundPickup = null;
@@ -5867,20 +6079,19 @@ window.EddansStad = window.EddansStad || {};
         }
       }
 
-      // 2. Klick på järnvägsbommen!
-      if (Math.hypot(sx - layout.crossingX, sy - (layout.platformY - 50)) < 75) {
+      // Klick på järnvägsbommen
+      if (Math.hypot(sx - layout.crossingX, sy - (layout.platformY - 35)) < 80) {
         this.toggleGate();
         return;
       }
 
-      // 3. Klick på ett tåg!
+      // Klick på ett tåg
       for (const t of trains) {
         const ty = (t.track === 1 ? layout.track1Y : layout.track2Y) - 35;
         const len = getTrainLength(t);
         if (sx >= t.x - 10 && sx <= t.x + len + 10 && Math.abs(sy - ty) < 48) {
           App.audio.sfxTrainHorn(t.spec.hornKind);
           spawnSparkles(sx, sy - 15, ["🎵", "⭐", "💛"], 9);
-          // Om tåget står still kan klick också släppa iväg det om man vill
           if (t.phase === "stopped" && t.stopTimer > 1.2) {
             t.stopTimer = 4.6;
           }
@@ -5888,45 +6099,45 @@ window.EddansStad = window.EddansStad || {};
         }
       }
 
-      // 4. Klick på solen/månen -> byt ljus!
+      // Klick på solen/månen
       if (sx > cw * 0.75 && sy < ch * 0.34) {
         this.cycleLight();
         return;
       }
 
-      // 5. Klick på Eddan -> vinka glatt!
+      // Klick på Eddan
       if (Math.hypot(sx - layout.eddanX, sy - layout.eddanY) < 45) {
-        eddanWaveTimer = 2.0;
+        eddanWaveTimer = 2.2;
         App.audio.sfxHeart();
-        spawnSparkles(layout.eddanX, layout.eddanY - 30, ["💛", "👋", "⭐"], 8);
+        spawnSparkles(layout.eddanX, layout.eddanY - 34, ["💛", "⭐", "✨"], 8);
       }
     },
 
     update: function (dt, cw, ch) {
       layout.cw = cw;
       layout.ch = ch;
-      layout.track1Y = Math.round(ch * 0.44);
-      layout.track2Y = Math.round(ch * 0.56);
-      layout.platformY = Math.round(ch * 0.65);
-      layout.crossingX = Math.max(115, Math.round(cw * 0.14));
-      layout.eddanX = Math.round(cw * 0.52);
-      layout.eddanY = layout.platformY + 52;
+      layout.track1Y = Math.round(ch * 0.43);
+      layout.horizonY = layout.track1Y - 64;
+      layout.track2Y = Math.round(ch * 0.55);
+      layout.platformY = Math.round(ch * 0.64);
+      layout.crossingX = Math.max(115, Math.round(cw * 0.13));
+      layout.platformStartX = layout.crossingX + 70;
+      layout.eddanX = Math.max(layout.platformStartX + 260, Math.round(cw * 0.56));
+      layout.eddanY = layout.platformY + 58;
 
       if (eddanWaveTimer > 0) eddanWaveTimer -= dt;
       if (bellCooldown > 0) bellCooldown -= dt;
 
-      // Drivande moln
       for (const c of clouds) {
         c.x += c.v * dt;
         if (c.x > cw + 90) c.x = -100;
       }
 
-      // Samlarsak-puls
       if (groundPickup) {
         groundPickup.bobPhase += dt * 3.2;
       }
 
-      // Auto-skicka tåg i lugn, förutsägbar rytm
+      // Auto-skicka tåg i lugn rytm
       if (trains.length === 0) {
         autoSpawnTimer -= dt;
         if (autoSpawnTimer <= 0) {
@@ -5937,38 +6148,44 @@ window.EddansStad = window.EddansStad || {};
         }
       }
 
-      // Järnvägsbom (mjuk animation upp/ner)
-      const gateTarget = (manualGateDown || isGateNeededByTrain()) ? 1 : 0;
+      // Järnvägsbom (går ner när tåg närmar sig eller manuellt; släpps INTE ner mitt på en bil på spåret)
+      const carOnTracks = roadCar.active && roadCar.y > layout.track1Y - 32 && roadCar.y < layout.platformY + 8;
+      const gateTarget = (!carOnTracks && (manualGateDown || isGateNeededByTrain())) ? 1 : 0;
       if (gateTarget === 1 && gateAngle < 0.08 && bellCooldown <= 0) {
         App.audio.sfxCrossingBell();
         bellCooldown = 2.5;
       }
       gateAngle += (gateTarget - gateAngle) * Math.min(1, dt * 4.5);
 
-      // Liten bil på tvärvägen som stannar snyggt vid bommen!
-      if (waitingCar.state === "hidden") {
-        waitingCar.timer -= dt;
-        if (waitingCar.timer <= 0) {
-          waitingCar.state = "approaching";
-          waitingCar.x = layout.crossingX - 180;
-          waitingCar.color = ["#ef4444", "#3b82f6", "#f59e0b", "#10b981"][Math.floor(Math.random() * 4)];
+      // Bilen på vägen (dyker upp vid backkrönet, stannar exakt vid bakre bommen, kör hela vägen ner förbi skärmkanten!)
+      if (!roadCar.active) {
+        roadCar.timer -= dt;
+        if (roadCar.timer <= 0) {
+          roadCar.active = true;
+          roadCar.y = layout.horizonY - 8;
+          roadCar.speed = 62;
+          roadCar.color = ["#ef4444", "#3b82f6", "#f59e0b", "#10b981", "#ec4899"][Math.floor(Math.random() * 5)];
         }
-      } else if (waitingCar.state === "approaching") {
-        const stopX = layout.crossingX - 72;
-        if (gateAngle > 0.25 && waitingCar.x >= stopX - 6) {
-          // Väntar snällt framför bommen!
-          waitingCar.x = stopX;
+      } else {
+        const stopLineY = layout.track1Y - 36;
+        const mustStop = gateAngle > 0.2 || isGateNeededByTrain() || manualGateDown;
+        if (mustStop && roadCar.y >= stopLineY - 12 && roadCar.y <= stopLineY + 6) {
+          // Stannar mjukt precis framför bommen!
+          roadCar.speed = 0;
+          roadCar.y = Math.min(roadCar.y, stopLineY);
         } else {
-          waitingCar.x += 72 * dt;
-          if (waitingCar.x > layout.crossingX + 180) {
-            waitingCar.state = "hidden";
-            waitingCar.timer = 6 + Math.random() * 6;
-          }
+          roadCar.speed = Math.min(82, roadCar.speed + 90 * dt);
+          roadCar.y += roadCar.speed * dt;
+        }
+        if (roadCar.y > ch + 85) {
+          roadCar.active = false;
+          roadCar.timer = 4.5 + Math.random() * 4.5;
         }
       }
 
       // Uppdatera tåg
       let anyMoving = false;
+      let stoppedTrain = null;
       for (let i = trains.length - 1; i >= 0; i--) {
         const t = trains[i];
         const len = getTrainLength(t);
@@ -5992,12 +6209,10 @@ window.EddansStad = window.EddansStad || {};
             App.audio.sfxTrainDoor();
           }
         } else if (t.phase === "stopped") {
+          stoppedTrain = t;
           t.stopTimer += dt;
-          t.doorOpen = Math.min(1, t.stopTimer * 2.2);
-          for (const p of t.passengers) {
-            p.progress = Math.min(1, t.stopTimer / 3.4);
-          }
-          if (t.stopTimer >= 4.4) {
+          t.doorOpen = Math.min(1, t.stopTimer * 2.4);
+          if (t.stopTimer >= 4.6) {
             t.phase = "departing";
             App.audio.sfxTrainHorn(t.spec.hornKind);
           }
@@ -6012,7 +6227,6 @@ window.EddansStad = window.EddansStad || {};
           t.wheelPhase += dt * (t.curSpeed * 0.09);
         }
 
-        // Räkna tåget när det rullar förbi perrongen
         if (!t.counted && t.x + len * 0.5 > cw * 0.25 && t.x + len * 0.5 < cw * 0.75) {
           t.counted = true;
           sessionTrains += 1;
@@ -6025,7 +6239,6 @@ window.EddansStad = window.EddansStad || {};
           }
         }
 
-        // Ångpuffar från ångloket!
         if (t.spec.id === "steam") {
           t.steamTimer -= dt;
           if (t.steamTimer <= 0) {
@@ -6046,13 +6259,61 @@ window.EddansStad = window.EddansStad || {};
           }
         }
 
-        // Ta bort tåg som rullat förbi
         if ((t.dir === 1 && t.x > cw + 140) || (t.dir === -1 && t.x + len < -140)) {
           trains.splice(i, 1);
         }
       }
 
-      // Lågmält, rytmiskt "dunka-dunka" när ett tåg rullar!
+      // Uppdatera riktiga resenärer på perrongen!
+      const openDoors = stoppedTrain && stoppedTrain.doorOpen > 0.65 ? getTrainDoorXs(stoppedTrain) : [];
+      for (let i = travelers.length - 1; i >= 0; i--) {
+        const tr = travelers[i];
+        if (tr.state === "to_wait") {
+          const dx = tr.waitX - tr.x;
+          if (Math.abs(dx) < 6) {
+            tr.x = tr.waitX;
+            tr.state = "waiting";
+          } else {
+            tr.x += Math.sign(dx) * 85 * dt;
+            tr.walkPhase += dt * 10;
+          }
+        } else if (tr.state === "waiting") {
+          if (openDoors.length > 0) {
+            // Välj närmaste öppna dörr på tåget och promenera dit!
+            let bestDoor = openDoors[0];
+            let bestD = Infinity;
+            for (const dx of openDoors) {
+              const d = Math.abs(tr.x - dx);
+              if (d < bestD) { bestD = d; bestDoor = dx; }
+            }
+            tr.doorX = bestDoor;
+            tr.state = "to_door";
+          }
+        } else if (tr.state === "to_door") {
+          if (openDoors.length === 0) {
+            tr.state = "waiting";
+            continue;
+          }
+          const dx = tr.doorX - tr.x;
+          if (Math.abs(dx) < 8) {
+            tr.x = tr.doorX;
+            tr.state = "boarding";
+          } else {
+            tr.x += Math.sign(dx) * 105 * dt;
+            tr.walkPhase += dt * 11;
+          }
+        } else if (tr.state === "boarding") {
+          // Kliver in i den öppna tågdörren!
+          const doorY = layout.track2Y - 30;
+          tr.y -= 82 * dt;
+          tr.walkPhase += dt * 11;
+          if (tr.y <= doorY) {
+            tr.state = "done";
+            travelers.splice(i, 1);
+          }
+        }
+      }
+
       if (anyMoving) {
         clackTimer -= dt * speedMul;
         if (clackTimer <= 0) {
@@ -6061,7 +6322,6 @@ window.EddansStad = window.EddansStad || {};
         }
       }
 
-      // Ångpuffar
       for (let i = steamPuffs.length - 1; i >= 0; i--) {
         const s = steamPuffs[i];
         s.x += s.vx * dt;
@@ -6071,7 +6331,6 @@ window.EddansStad = window.EddansStad || {};
         if (s.life <= 0) steamPuffs.splice(i, 1);
       }
 
-      // Glitterpartiklar
       for (let i = sparkles.length - 1; i >= 0; i--) {
         const sp = sparkles[i];
         sp.x += sp.vx * dt;
@@ -6083,12 +6342,22 @@ window.EddansStad = window.EddansStad || {};
 
     render: function (ctx, cw, ch, time) {
       drawSkyAndScenery(ctx, cw, ch, time);
+      drawRoad(ctx, ch);
       drawTracks(ctx, cw);
-      drawWaitingCar(ctx);
 
-      // Spår 1 tåg (bakom spår 2)
+      // Bakre bom & bil när bilen är bakom spår 1
+      if (roadCar.active && roadCar.y < layout.track1Y - 10) {
+        drawRoadCar(ctx);
+      }
+      drawBackCrossingGate(ctx);
+
+      // Spår 1 tåg
       for (const t of trains) {
         if (t.track === 1) drawTrain(ctx, t, time);
+      }
+      // Bilen när den korsar mellan spår 1 och spår 2
+      if (roadCar.active && roadCar.y >= layout.track1Y - 10 && roadCar.y < layout.track2Y - 10) {
+        drawRoadCar(ctx);
       }
       // Spår 2 tåg
       for (const t of trains) {
@@ -6106,9 +6375,14 @@ window.EddansStad = window.EddansStad || {};
         ctx.restore();
       }
 
-      // Perrong, stationshus, avgångstavla, bom, Eddan och samlarsak
+      // Perrong, stationshus, resenärer, Eddan och samlarsak
       drawPlatformAndStation(ctx, cw, ch, time);
-      drawCrossingGate(ctx, time);
+
+      // Främre bom + bilen när den rullar fram förbi bommen ner mot nederkanten!
+      drawFrontCrossingGate(ctx, time);
+      if (roadCar.active && roadCar.y >= layout.track2Y - 10) {
+        drawRoadCar(ctx);
+      }
 
       // Glada partiklar
       for (const sp of sparkles) {
