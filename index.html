@@ -1347,6 +1347,7 @@ html, body {
 
       <!-- Inne på en våning (Leksaker / Glasscafé / Takterrass) -->
       <div class="mall-row mall-actions hidden" id="mall-bar-floorroom">
+        <button class="mall-action-btn mall-accent active hidden" id="btn-roof-wave" type="button">👋 VINKA TILL VÄNNERNA!</button>
         <button class="mall-action-btn mall-accent" id="btn-elev-back" type="button">🛗 TILLBAKA TILL HISSEN</button>
       </div>
 
@@ -7538,7 +7539,7 @@ window.EddansStad = window.EddansStad || {};
   // =========================================================================
   const FLOORS = [
     { num: 1, label: "ENTRÉ & KASSA", icon: "🛍️", bg: "#fef3c7", accent: "#f59e0b", items: ["🍎", "🥐", "🥛"] },
-    { num: 2, label: "LEKSAKER",      icon: "🧸", bg: "#fce7f3", accent: "#ec4899", items: ["🚂", "🧸", "🚗"] },
+    { num: 2, label: "LEKSAKER",      icon: "🧸", bg: "#fce7f3", accent: "#ec4899", items: ["🦄", "🧸", "🚗"] },
     { num: 3, label: "GLASSCAFÉ",     icon: "🍦", bg: "#dbeafe", accent: "#3b82f6", items: ["🍓", "🍫", "🍋"] },
     { num: 4, label: "TAKTERRASS",    icon: "🌤️", bg: "#e0f2fe", accent: "#10b981", items: ["🏙️", "🚆", "🔭"] }
   ];
@@ -7554,10 +7555,10 @@ window.EddansStad = window.EddansStad || {};
 
   // Leksaksaffären (Våning 2)
   const TOYS = [
-    { id: "train", label: "TÅG",   icon: "🚂", color: "#ef4444", anim: 0 },
-    { id: "bear",  label: "NALLE", icon: "🧸", color: "#f59e0b", anim: 0 },
-    { id: "music", label: "MUSIK", icon: "🎹", color: "#8b5cf6", anim: 0 },
-    { id: "car",   label: "BIL",   icon: "🚗", color: "#3b82f6", anim: 0 }
+    { id: "unicorn", label: "ENHÖRNING", icon: "🦄", color: "#ec4899", anim: 0 },
+    { id: "bear",    label: "NALLE",     icon: "🧸", color: "#f59e0b", anim: 0 },
+    { id: "music",   label: "MUSIK",     icon: "🎹", color: "#8b5cf6", anim: 0 },
+    { id: "car",     label: "BIL",       icon: "🚗", color: "#3b82f6", anim: 0 }
   ];
   let toyBtnRects = [];
 
@@ -7573,8 +7574,11 @@ window.EddansStad = window.EddansStad || {};
 
   // Takterrassen (Våning 4 - Utsikt över Eddans egen stad!)
   let roofTrainX = -60;
+  let roofBalloonX = 160;
+  let roofWaveTimer = 0;
   let roofSpotlight = { text: "", x: 0, y: 0, timer: 0 };
   let roofLandmarkRects = [];
+  let roofFriendsBox = null;
 
   function callElevatorTo(floorNum) {
     elevRoom = null;
@@ -7619,9 +7623,11 @@ window.EddansStad = window.EddansStad || {};
     toy.anim = 1.0;
     const px = sx || window.innerWidth * 0.5;
     const py = sy || window.innerHeight * 0.42;
-    if (toyId === "train") {
-      App.audio.sfxTrainHorn("steam");
-      spawnParticles(px, py - 20, ["🚂", "💨", "⭐"], 10);
+    if (toyId === "unicorn") {
+      [523.25, 659.25, 783.99, 987.77, 1046.5].forEach((freq, idx) => {
+        setTimeout(() => App.audio.playTone(freq, 0.24, "bells", 0.12), idx * 70);
+      });
+      spawnParticles(px, py - 24, ["🦄", "🌈", "💖", "✨"], 16);
     } else if (toyId === "bear") {
       App.audio.sfxHeart();
       spawnParticles(px, py - 20, ["💛", "💖", "🧸"], 12);
@@ -7664,8 +7670,11 @@ window.EddansStad = window.EddansStad || {};
       return;
     }
     if (elevRoom === "rooftop") {
-      roofTrainX += dt * 75;
-      if (roofTrainX > window.innerWidth + 120) roofTrainX = -140;
+      roofTrainX += dt * 78;
+      if (roofTrainX > window.innerWidth + 160) roofTrainX = -180;
+      roofBalloonX += dt * 14;
+      if (roofBalloonX > window.innerWidth + 80) roofBalloonX = -80;
+      if (roofWaveTimer > 0) roofWaveTimer = Math.max(0, roofWaveTimer - dt);
       if (roofSpotlight.timer > 0) roofSpotlight.timer = Math.max(0, roofSpotlight.timer - dt);
       return;
     }
@@ -7752,12 +7761,30 @@ window.EddansStad = window.EddansStad || {};
       ctx.fill();
       ctx.stroke();
 
+      // Regnbåge bakom enhörningen när man leker med henne!
+      if (toy.id === "unicorn" && toy.anim > 0) {
+        const rbColors = ["#f472b6", "#fbbf24", "#34d399", "#60a5fa", "#c084fc"];
+        ctx.save();
+        ctx.globalAlpha = Math.min(0.85, toy.anim * 1.4);
+        rbColors.forEach((col, ri) => {
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.arc(bx + bw / 2, by + bh * 0.65, 44 - ri * 5, Math.PI, 0);
+          ctx.stroke();
+        });
+        ctx.restore();
+      }
+
       // Rolig egen rörelse när man leker med leksaken!
       let ox = 0;
       let oy = 0;
       if (toy.anim > 0) {
-        if (toy.id === "train" || toy.id === "car") {
+        if (toy.id === "car") {
           ox = Math.sin(toy.anim * Math.PI * 3) * 24;
+        } else if (toy.id === "unicorn") {
+          ox = Math.sin(toy.anim * Math.PI * 2) * 16;
+          oy = -Math.abs(Math.sin(toy.anim * Math.PI * 2)) * 28;
         } else {
           oy = -Math.abs(Math.sin(toy.anim * Math.PI * 3)) * 22;
         }
@@ -7884,88 +7911,197 @@ window.EddansStad = window.EddansStad || {};
     }
   }
 
+  function waveToFriendsFromRoof() {
+    roofWaveTimer = 3.0;
+    const fx = roofFriendsBox ? roofFriendsBox.x + roofFriendsBox.w / 2 : window.innerWidth * 0.5;
+    const fy = roofFriendsBox ? roofFriendsBox.y : window.innerHeight * 0.5;
+    roofSpotlight = { text: "HEJ! 👋💛", x: fx, y: fy - 6, timer: 2.8 };
+    App.audio.sfxHeart();
+    spawnParticles(fx, fy, ["💛", "💖", "✨", "⭐"], 16);
+  }
+
   function renderRooftopRoom(ctx, cw, ch, time) {
-    // Klarblå sommarhimmel över hela Eddans Stad!
-    const sky = ctx.createLinearGradient(0, 0, 0, ch * 0.65);
-    sky.addColorStop(0, "#38bdf8");
-    sky.addColorStop(0.65, "#bae6fd");
-    sky.addColorStop(1, "#e0f2fe");
+    // Klarblå sommarhimmel med mjuk horisont
+    const sky = ctx.createLinearGradient(0, 0, 0, ch * 0.42);
+    sky.addColorStop(0, "#2ea8f5");
+    sky.addColorStop(0.65, "#93d8ff");
+    sky.addColorStop(1, "#e0f6ff");
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, cw, ch);
 
-    // Sol & långsamma moln
+    // Sol med mjuka strålar
+    const sunX = cw * 0.88;
+    const sunY = ch * 0.13;
+    ctx.fillStyle = "rgba(253, 224, 71, 0.25)";
+    ctx.beginPath();
+    ctx.arc(sunX, sunY, 54 + Math.sin(time * 1.5) * 4, 0, Math.PI * 2);
+    ctx.fill();
     ctx.fillStyle = "#fde047";
     ctx.beginPath();
-    ctx.arc(cw * 0.86, ch * 0.14, 34, 0, Math.PI * 2);
+    ctx.arc(sunX, sunY, 32, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = "rgba(255,255,255,0.88)";
+    // Drivande fluffiga moln
+    ctx.fillStyle = "rgba(255,255,255,0.9)";
     for (let i = 0; i < 4; i++) {
-      const cx = ((time * 12 + i * 320) % (cw + 160)) - 80;
-      const cy = ch * 0.14 + (i % 2) * 34;
+      const cx = ((time * 10 + i * 330) % (cw + 180)) - 90;
+      const cy = ch * 0.11 + (i % 2) * 32;
       ctx.beginPath();
-      ctx.arc(cx, cy, 22, 0, Math.PI * 2);
-      ctx.arc(cx + 22, cy - 6, 26, 0, Math.PI * 2);
-      ctx.arc(cx + 46, cy, 20, 0, Math.PI * 2);
+      ctx.arc(cx, cy, 20, 0, Math.PI * 2);
+      ctx.arc(cx + 22, cy - 6, 25, 0, Math.PI * 2);
+      ctx.arc(cx + 46, cy, 19, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // Mjuk horisont & grön stadssilhuett (Eddans egen stad sedd uppifrån!)
-    const cityTop = Math.round(ch * 0.34);
-    const railY = Math.round(ch * 0.62);
-
-    // Kullar bakom staden
-    ctx.fillStyle = "#4ade80";
+    // Färgglad varmluftsballong som svävar lugnt över staden!
+    const balY = ch * 0.17 + Math.sin(time * 1.4) * 7;
+    ctx.save();
+    ctx.translate(roofBalloonX, balY);
+    ctx.fillStyle = "#ec4899";
     ctx.beginPath();
-    ctx.moveTo(0, cityTop + 26);
-    for (let x = 0; x <= cw + 80; x += 80) {
-      ctx.lineTo(x, cityTop - 10 - Math.sin(x * 0.005) * 18);
+    ctx.arc(0, 0, 18, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#facc15";
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 8, 18, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#78350f";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(-6, 17); ctx.lineTo(-4, 26);
+    ctx.moveTo(6, 17);  ctx.lineTo(4, 26);
+    ctx.stroke();
+    ctx.fillStyle = "#92400e";
+    roundRect(ctx, -6, 25, 12, 8, 2);
+    ctx.fill();
+    ctx.restore();
+
+    // Små fåglar som glider på himlen
+    ctx.strokeStyle = "#334155";
+    ctx.lineWidth = 2;
+    for (let b = 0; b < 3; b++) {
+      const bx = ((time * 26 + b * 170 + 80) % (cw + 60)) - 30;
+      const by = ch * 0.21 + b * 12 + Math.sin(time * 4 + b) * 3;
+      const flap = Math.sin(time * 6 + b) * 4;
+      ctx.beginPath();
+      ctx.moveTo(bx - 7, by + flap);
+      ctx.quadraticCurveTo(bx - 3, by - 4, bx, by);
+      ctx.quadraticCurveTo(bx + 3, by - 4, bx + 7, by + flap);
+      ctx.stroke();
+    }
+
+    const horizonY = Math.round(ch * 0.30);
+    const railY = Math.round(ch * 0.68);
+
+    // Fjärran blågröna kullar + glittrande sjö med liten segelbåt!
+    ctx.fillStyle = "#68c796";
+    ctx.beginPath();
+    ctx.moveTo(0, horizonY + 18);
+    for (let x = 0; x <= cw + 60; x += 60) {
+      ctx.lineTo(x, horizonY - 14 - Math.sin(x * 0.004) * 16 - Math.cos(x * 0.009) * 8);
     }
     ctx.lineTo(cw, railY + 20);
     ctx.lineTo(0, railY + 20);
     ctx.closePath();
     ctx.fill();
 
-    // Stadens stora gröna park och vägar i miniatyr!
-    ctx.fillStyle = "#86efac";
-    ctx.fillRect(0, cityTop + 22, cw, railY - cityTop);
-
-    // Liten grusväg tvärs genom staden
-    ctx.fillStyle = "#f4e2b8";
-    ctx.fillRect(0, cityTop + 86, cw, 16);
-
-    // Parkdammen i mitten
+    // Glittrande blå sjö i vänstra bakgrunden med segelbåt
     ctx.fillStyle = "#38bdf8";
     ctx.beginPath();
-    ctx.ellipse(cw * 0.48, cityTop + 128, 56, 22, 0, 0, Math.PI * 2);
+    ctx.ellipse(cw * 0.14, horizonY + 26, cw * 0.16, 20, 0, 0, Math.PI * 2);
+    ctx.fill();
+    const boatX = cw * 0.11 + Math.sin(time * 0.5) * 22;
+    const boatY = horizonY + 24;
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.moveTo(boatX, boatY);
+    ctx.lineTo(boatX, boatY - 16);
+    ctx.lineTo(boatX + 11, boatY - 3);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = "#b91c1c";
+    ctx.fillRect(boatX - 7, boatY, 18, 4);
+
+    // Själva stadens soliga gröna dal!
+    ctx.fillStyle = "#7fe062";
+    ctx.fillRect(0, horizonY + 34, cw, railY - horizonY);
+
+    // Mjukt slingrande grusvägar som binder ihop hela Eddans Stad!
+    ctx.strokeStyle = "#f4e2b8";
+    ctx.lineWidth = 18;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(cw * 0.12, horizonY + 95);
+    ctx.quadraticCurveTo(cw * 0.5, horizonY + 78, cw * 0.88, horizonY + 95);
+    ctx.moveTo(cw * 0.5, horizonY + 84);
+    ctx.lineTo(cw * 0.5, railY);
+    ctx.moveTo(cw * 0.15, horizonY + 150);
+    ctx.quadraticCurveTo(cw * 0.5, horizonY + 165, cw * 0.84, horizonY + 148);
+    ctx.stroke();
+
+    // Gröna centralparken + blå damm + Mamma Mus lilla röda gunga!
+    const parkCx = cw * 0.5;
+    const parkCy = horizonY + 152;
+    ctx.fillStyle = "#6bd452";
+    ctx.beginPath();
+    ctx.ellipse(parkCx, parkCy, Math.min(200, cw * 0.19), 52, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Järnvägsspår + litet rullande minitåg i fjärran!!
-    const railTrackY = cityTop + 34;
+    // Parkdammen
+    ctx.fillStyle = "#60c5f1";
+    ctx.beginPath();
+    ctx.ellipse(parkCx - 72, parkCy + 10, 44, 18, -0.08, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.5)";
+    ctx.beginPath();
+    ctx.ellipse(parkCx - 82 + Math.sin(time * 2) * 3, parkCy + 6, 12, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Liten röd gunga i parken
+    ctx.strokeStyle = "#b91c1c";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(parkCx + 70, parkCy + 6);
+    ctx.lineTo(parkCx + 76, parkCy - 14);
+    ctx.lineTo(parkCx + 96, parkCy - 14);
+    ctx.lineTo(parkCx + 102, parkCy + 6);
+    ctx.stroke();
+
+    // Järnvägsspår + rullande mångvagnat minitåg i bakgrunden!
+    const railTrackY = horizonY + 42;
     ctx.fillStyle = "#94a3b8";
     ctx.fillRect(0, railTrackY, cw, 8);
     ctx.fillStyle = "#475569";
     ctx.fillRect(0, railTrackY + 2, cw, 2);
-    // Minitåget som glider förbi!
-    ctx.fillStyle = "#1d74d8";
-    roundRect(ctx, roofTrainX, railTrackY - 12, 96, 13, 4);
-    ctx.fill();
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(roofTrainX + 4, railTrackY - 5, 88, 3);
-    ctx.fillStyle = "#bae6fd";
-    for (let wi = 0; wi < 6; wi++) {
-      ctx.fillRect(roofTrainX + 8 + wi * 14, railTrackY - 10, 9, 4);
+    // 3 vagnar på minitåget!
+    for (let vi = 0; vi < 3; vi++) {
+      const vx = roofTrainX + vi * 46;
+      ctx.fillStyle = "#1d74d8";
+      roundRect(ctx, vx, railTrackY - 12, 42, 13, 4);
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(vx + 2, railTrackY - 5, 38, 3);
+      ctx.fillStyle = "#bae6fd";
+      ctx.fillRect(vx + 5, railTrackY - 10, 10, 4);
+      ctx.fillRect(vx + 22, railTrackY - 10, 10, 4);
     }
 
-    // Stadens kända byggnader i miniatyr (klickbara med namn!)
+    // Alla 6 kända byggnader i Eddans Stad (klickbara!)
     roofLandmarkRects = [];
     const landmarks = [
-      { label: "🏒 SÖDERTÄLJE", x: cw * 0.16, y: cityTop + 44, w: 96, h: 48, col: "#0b66c3", acc: "#ffd700" },
-      { label: "🎤 KONSERT",    x: cw * 0.41, y: cityTop + 34, w: 112, h: 54, col: "#7e22ce", acc: "#f472b6" },
-      { label: "⚽ HAMMARBY",   x: cw * 0.64, y: cityTop + 44, w: 96, h: 48, col: "#00843d", acc: "#ffffff" },
-      { label: "🚆 TÅGSTATION", x: cw * 0.82, y: cityTop + 50, w: 86, h: 44, col: "#c83232", acc: "#facc15" }
+      { label: "🏒 SÖDERTÄLJE", x: cw * 0.14, y: horizonY + 52, w: 94,  h: 48, col: "#0b66c3", acc: "#ffd700", flag: ["#0b66c3", "#ffd700"] },
+      { label: "🎤 KONSERT",    x: cw * 0.43, y: horizonY + 44, w: 112, h: 54, col: "#7e22ce", acc: "#f472b6", concert: true },
+      { label: "⚽ HAMMARBY",   x: cw * 0.67, y: horizonY + 52, w: 94,  h: 48, col: "#00843d", acc: "#ffffff", flag: ["#00843d", "#ffffff"] },
+      { label: "🚆 TÅGSTATION", x: cw * 0.84, y: horizonY + 54, w: 88,  h: 46, col: "#c83232", acc: "#facc15" },
+      { label: "🎵 LÅTSTUDIO",  x: cw * 0.10, y: horizonY + 126, w: 82, h: 42, col: "#f59e0b", acc: "#fde047" },
+      { label: "💐 BLOMMOR",    x: cw * 0.78, y: horizonY + 126, w: 82, h: 42, col: "#ec4899", acc: "#fbcfe8" }
     ];
     for (const lm of landmarks) {
+      // Skugga
+      ctx.fillStyle = "rgba(15, 23, 42, 0.14)";
+      roundRect(ctx, lm.x + 4, lm.y + 5, lm.w, lm.h, 8);
+      ctx.fill();
+      // Vägg + tak
       ctx.fillStyle = "#ffffff";
       ctx.strokeStyle = lm.col;
       ctx.lineWidth = 3;
@@ -7978,8 +8114,19 @@ window.EddansStad = window.EddansStad || {};
       ctx.fillStyle = lm.acc;
       ctx.fillRect(lm.x + 6, lm.y + 8, lm.w - 12, 4);
 
-      if (lm.label.includes("KONSERT")) {
-        // Små blinkande scenlampor!
+      if (lm.flag) {
+        ctx.strokeStyle = "#475569";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(lm.x + lm.w - 10, lm.y - 4);
+        ctx.lineTo(lm.x + lm.w - 10, lm.y - 22);
+        ctx.stroke();
+        ctx.fillStyle = lm.flag[0];
+        ctx.fillRect(lm.x + lm.w - 9, lm.y - 22, 18, 11);
+        ctx.fillStyle = lm.flag[1];
+        ctx.fillRect(lm.x + lm.w - 9, lm.y - 17, 18, 4);
+      }
+      if (lm.concert) {
         const lcols = ["#fde047", "#f472b6", "#38bdf8", "#4ade80"];
         for (let i = 0; i < 5; i++) {
           ctx.fillStyle = lcols[(i + Math.floor(time * 3)) % lcols.length];
@@ -7989,70 +8136,144 @@ window.EddansStad = window.EddansStad || {};
         }
       }
       ctx.fillStyle = "#1e293b";
-      ctx.font = "900 10px Segoe UI, sans-serif";
+      ctx.font = "900 9.5px Segoe UI, sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText(lm.label, lm.x + lm.w / 2, lm.y + lm.h - 10);
+      ctx.fillText(lm.label, lm.x + lm.w / 2, lm.y + lm.h - 9);
 
       roofLandmarkRects.push(lm);
     }
 
-    // Små dekorativa träd i utsikten
-    [0.08, 0.32, 0.56, 0.77, 0.94].forEach((xf, i) => {
+    // VÄNNERNA NERE I PARKEN SOM VINKAR TILLBAKA!! (Bamse, Gnista, Ulla, Mamma Mu, Kråkan!)
+    const wavingNow = roofWaveTimer > 0;
+    const friendsList = [
+      { id: "bamse",  x: parkCx - 24, y: parkCy + 2,  phase: 0 },
+      { id: "gnista", x: parkCx - 4,  y: parkCy + 14, phase: 1.1 },
+      { id: "ulla",   x: parkCx + 16, y: parkCy + 12, phase: 2.0 },
+      { id: "ko",     x: parkCx + 38, y: parkCy + 2,  phase: 0.7 },
+      { id: "kraka",  x: parkCx + 56, y: parkCy + 4,  phase: 2.8 }
+    ];
+    roofFriendsBox = { x: parkCx - 48, y: parkCy - 24, w: 128, h: 64 };
+
+    for (const fr of friendsList) {
+      const hop = wavingNow ? Math.abs(Math.sin(time * 9 + fr.phase)) * 10 : Math.abs(Math.sin(time * 2.5 + fr.phase)) * 2.5;
+      const armAng = Math.sin(time * (wavingNow ? 12 : 4.5) + fr.phase) * 0.6;
+      ctx.save();
+      ctx.translate(fr.x, fr.y - hop);
+
+      // Liten skugga
+      ctx.fillStyle = "rgba(0,0,0,0.16)";
+      ctx.beginPath();
+      ctx.ellipse(0, 12 + hop, 8, 3.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (fr.id === "bamse") {
+        // Mini-Bamse (brun björn + blå luva + vinkande tass!)
+        ctx.fillStyle = "#2563eb";
+        roundRect(ctx, -6, -2, 12, 12, 4); ctx.fill();
+        ctx.fillStyle = "#8d5524";
+        ctx.beginPath(); ctx.arc(0, -8, 6.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#2563eb";
+        ctx.beginPath(); ctx.arc(0, -12, 6, Math.PI, 0); ctx.fill();
+        // Vinkande tass!
+        ctx.strokeStyle = "#8d5524"; ctx.lineWidth = 3; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(5, 0); ctx.lineTo(10 + armAng * 4, -9); ctx.stroke();
+      } else if (fr.id === "ko") {
+        // Mini-Mamma Mu (vit-svart ko som vinkar glatt!)
+        ctx.fillStyle = "#ffffff";
+        roundRect(ctx, -7, -2, 14, 12, 5); ctx.fill();
+        ctx.fillStyle = "#1f2937";
+        ctx.beginPath(); ctx.arc(-2, 3, 3, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath(); ctx.arc(0, -8, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#f9a8d4";
+        ctx.beginPath(); ctx.ellipse(0, -5, 4.5, 3, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 3; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(-6, 0); ctx.lineTo(-10 - armAng * 4, -9); ctx.stroke();
+      } else if (fr.id === "kraka") {
+        // Mini-Kråkan (flaxar med vingen!)
+        ctx.fillStyle = "#1f2937";
+        ctx.beginPath(); ctx.ellipse(0, 2, 6, 8, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(0, -7, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#f59e0b";
+        ctx.beginPath(); ctx.moveTo(4, -7); ctx.lineTo(10, -5); ctx.lineTo(4, -4); ctx.fill();
+        ctx.strokeStyle = "#1f2937"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(-5, 0); ctx.lineTo(-11, -7 + armAng * 5); ctx.stroke();
+      } else {
+        // Mini-Gnista (gyllene) & Mini-Ulla (mörkbrun) med glatt viftande svans!
+        const fur = fr.id === "gnista" ? "#d97706" : "#78350f";
+        ctx.fillStyle = fur;
+        roundRect(ctx, -6, 0, 12, 9, 4); ctx.fill();
+        ctx.beginPath(); ctx.arc(0, -6, 5.5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = fur; ctx.lineWidth = 2.5; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(6, 2); ctx.lineTo(10 + armAng * 4, -5); ctx.stroke();
+      }
+
+      if (wavingNow) {
+        ctx.font = "12px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("💛", 0, -20 - (hop * 0.4));
+      }
+      ctx.restore();
+    }
+
+    // Små träd runt staden
+    [0.05, 0.25, 0.34, 0.60, 0.72, 0.94].forEach((xf, i) => {
       const tx = cw * xf;
-      const ty = cityTop + 112 + (i % 2) * 18;
+      const ty = horizonY + 118 + (i % 3) * 18;
+      ctx.fillStyle = "#7c4a26";
+      ctx.fillRect(tx - 2.5, ty + 2, 5, 10);
       ctx.fillStyle = "#16a34a";
       ctx.beginPath();
-      ctx.arc(tx, ty, 13, 0, Math.PI * 2);
+      ctx.arc(tx, ty - 2, 12, 0, Math.PI * 2);
       ctx.fill();
     });
 
     // Takterrassens golv & glasräcke i förgrunden!
     ctx.fillStyle = "#e2e8f0";
-    ctx.fillRect(0, railY + 26, cw, ch - railY);
-    // Glasräcke
-    ctx.fillStyle = "rgba(224, 242, 254, 0.32)";
-    ctx.fillRect(0, railY - 18, cw, 44);
+    ctx.fillRect(0, railY + 24, cw, ch - railY);
+    ctx.fillStyle = "rgba(224, 242, 254, 0.28)";
+    ctx.fillRect(0, railY - 16, cw, 40);
     ctx.fillStyle = "#475569";
-    ctx.fillRect(0, railY - 22, cw, 7);
+    ctx.fillRect(0, railY - 20, cw, 7);
     for (let rx = 30; rx < cw; rx += 95) {
-      ctx.fillRect(rx, railY - 20, 6, 48);
+      ctx.fillRect(rx, railY - 18, 6, 44);
     }
 
     // Blomlådor på takterrassen
-    [cw * 0.2, cw * 0.8].forEach((bx) => {
+    [cw * 0.18, cw * 0.82].forEach((bx) => {
       ctx.fillStyle = "#b45309";
-      roundRect(ctx, bx - 44, railY + 12, 88, 24, 6);
+      roundRect(ctx, bx - 44, railY + 10, 88, 22, 6);
       ctx.fill();
-      ctx.font = "22px sans-serif";
+      ctx.font = "20px sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText("🌻 🌷 🌼", bx, railY + 14);
+      ctx.fillText("🌻 🌷 🌼", bx, railY + 12);
     });
 
-    // Gul utsiktskikare på stolpe!
-    const binX = cw * 0.63;
+    // Gul utsiktskikare
+    const binX = cw * 0.64;
     ctx.fillStyle = "#475569";
-    ctx.fillRect(binX - 4, railY - 24, 8, 56);
+    ctx.fillRect(binX - 4, railY - 22, 8, 52);
     ctx.fillStyle = "#facc15";
-    roundRect(ctx, binX - 18, railY - 38, 36, 16, 6);
+    roundRect(ctx, binX - 18, railY - 36, 36, 16, 6);
     ctx.fill();
     ctx.fillStyle = "#1e293b";
     ctx.beginPath();
-    ctx.arc(binX + 14, railY - 30, 5, 0, Math.PI * 2);
+    ctx.arc(binX + 14, railY - 28, 5, 0, Math.PI * 2);
     ctx.fill();
 
-    // Eddan på takterrassen som vinkar ut över sin stad!
-    App.drawPlayerCharacter(ctx, cw * 0.48, railY + 24, 1.22, App.state.player, 0, time * 4.5);
+    // Eddan på takterrassen som vinkar ner till sina vänner!
+    App.drawPlayerCharacter(ctx, cw * 0.48, railY + 22, 1.2, App.state.player, 0, time * (wavingNow ? 9 : 4.5));
 
     // Skylt överst
     ctx.fillStyle = "rgba(15, 23, 42, 0.72)";
-    roundRect(ctx, cw / 2 - 190, Math.max(66, ch * 0.1), 380, 38, 19);
+    roundRect(ctx, cw / 2 - 190, Math.max(66, ch * 0.08), 380, 36, 18);
     ctx.fill();
     ctx.fillStyle = "#ffffff";
-    ctx.font = "900 18px Segoe UI, sans-serif";
+    ctx.font = "900 17px Segoe UI, sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText("🌤️ UTSIKT ÖVER EDDANS STAD", cw / 2, Math.max(66, ch * 0.1) + 25);
+    ctx.fillText("🌤️ UTSIKT ÖVER EDDANS STAD", cw / 2, Math.max(66, ch * 0.08) + 24);
 
-    // Glad pop-up-skylt när man klickar på en byggnad i utsikten!
+    // Glad pop-up-skylt när man klickar på vännerna eller en byggnad!
     if (roofSpotlight.timer > 0) {
       ctx.save();
       ctx.fillStyle = "#fef08a";
@@ -8500,6 +8721,10 @@ window.EddansStad = window.EddansStad || {};
       stepOutBtn.textContent = "🚪 KLIV UT: " + f.label;
       stepOutBtn.classList.toggle("hidden", elevPhase !== "open");
     }
+    const waveBtn = document.getElementById("btn-roof-wave");
+    if (waveBtn) {
+      waveBtn.classList.toggle("hidden", !(subMode === "elevator" && elevRoom === "rooftop"));
+    }
 
     const lightBtn = document.getElementById("btn-mall-light");
     if (lightBtn) {
@@ -8574,6 +8799,10 @@ window.EddansStad = window.EddansStad || {};
 
     backToElev: function () {
       backToElevator();
+    },
+
+    waveFromRoof: function () {
+      waveToFriendsFromRoof();
     },
 
     toggleElevDoors: function () {
@@ -8780,6 +9009,13 @@ window.EddansStad = window.EddansStad || {};
           return;
         }
         if (elevRoom === "rooftop") {
+          // Klick på vännerna nere i parken -> de hoppar och vinkar tillbaka!
+          if (roofFriendsBox &&
+              sx >= roofFriendsBox.x && sx <= roofFriendsBox.x + roofFriendsBox.w &&
+              sy >= roofFriendsBox.y && sy <= roofFriendsBox.y + roofFriendsBox.h) {
+            waveToFriendsFromRoof();
+            return;
+          }
           for (const lm of roofLandmarkRects) {
             if (sx >= lm.x - 10 && sx <= lm.x + lm.w + 10 && sy >= lm.y - 10 && sy <= lm.y + lm.h + 10) {
               roofSpotlight = { text: lm.label + "!", x: lm.x + lm.w / 2, y: lm.y, timer: 2.6 };
@@ -8789,10 +9025,10 @@ window.EddansStad = window.EddansStad || {};
             }
           }
           // Klick på minitåget i utsikten!
-          if (sx >= roofTrainX - 10 && sx <= roofTrainX + 110 && Math.abs(sy - (Math.round(window.innerHeight * 0.34) + 28)) < 36) {
-            roofSpotlight = { text: "🚆 TÅGET!", x: roofTrainX + 48, y: Math.round(window.innerHeight * 0.34) + 20, timer: 2.6 };
+          if (sx >= roofTrainX - 10 && sx <= roofTrainX + 150 && Math.abs(sy - (Math.round(window.innerHeight * 0.30) + 38)) < 36) {
+            roofSpotlight = { text: "🚆 TÅGET!", x: roofTrainX + 66, y: Math.round(window.innerHeight * 0.30) + 28, timer: 2.6 };
             App.audio.sfxTrainHorn("modern");
-            spawnParticles(roofTrainX + 48, Math.round(window.innerHeight * 0.34) + 20, ["🎵", "🚆"], 8);
+            spawnParticles(roofTrainX + 66, Math.round(window.innerHeight * 0.30) + 28, ["🎵", "🚆"], 8);
           }
           return;
         }
@@ -9848,6 +10084,7 @@ window.EddansStad = window.EddansStad || {};
     document.getElementById("btn-elev-door").addEventListener("click", () => App.mall.toggleElevDoors());
     document.getElementById("btn-elev-stepout").addEventListener("click", () => App.mall.stepOut());
     document.getElementById("btn-elev-back").addEventListener("click", () => App.mall.backToElev());
+    document.getElementById("btn-roof-wave").addEventListener("click", () => App.mall.waveFromRoof());
     document.getElementById("btn-checkout-receipt").addEventListener("click", () => App.mall.checkoutReceipt());
     document.getElementById("btn-checkout-clear").addEventListener("click", () => App.mall.checkoutClear());
 
