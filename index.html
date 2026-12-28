@@ -1576,9 +1576,7 @@ window.EddansStad = window.EddansStad || {};
     { id: "mall_bubble",  icon: "🫧", label: "TVÄTTSTJÄRNA", world: "CENTRUM" },
     { id: "mall_elev",       icon: "🛗", label: "HISSKNAPP",    world: "CENTRUM" },
     { id: "mall_receipt",    icon: "🧾", label: "GULDKVITTO",   world: "CENTRUM" },
-    { id: "country_acorn",   icon: "🌰", label: "EKOLLON",      world: "LANDET" },
     { id: "country_clover",  icon: "🍀", label: "FYRKLÖVER",    world: "LANDET" },
-    { id: "country_feather", icon: "🪶", label: "FJÄDER",       world: "LANDET" },
     { id: "country_carrot",  icon: "🥕", label: "GULDMOROT",    world: "LANDET" },
     { id: "country_tractor", icon: "🚜", label: "MINITRAKTOR",  world: "LANDET" }
   ];
@@ -2247,7 +2245,71 @@ window.EddansStad = window.EddansStad || {};
       setTimeout(() => this.playTone(987.77, 0.32, "bells", 0.15), 110);
     },
 
-    // Mjuka, gulliga djurljud på Bondgården!
+    // Mjuka, tydliga matljud (knapra morot/äpple, slurpa mjölk, tugga hö!)
+    sfxFoodMunch: function (tool) {
+      if (!App.state.soundOn) return;
+      const ac = ensureCtx();
+      if (!ac) return;
+      const now = ac.currentTime;
+      const vs = volScale();
+
+      if (tool === "milk") {
+        // Sött litet "slurp-slurp"
+        [0, 0.16].forEach((off) => {
+          const osc = ac.createOscillator();
+          const g = ac.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(320, now + off);
+          osc.frequency.exponentialRampToValueAtTime(640, now + off + 0.12);
+          g.gain.setValueAtTime(0.14 * vs, now + off);
+          g.gain.exponentialRampToValueAtTime(0.001, now + off + 0.14);
+          osc.connect(g); g.connect(ac.destination);
+          osc.start(now + off); osc.stop(now + off + 0.15);
+        });
+      } else if (tool === "carrot" || tool === "apple") {
+        // 3 krispiga söta knapra-tuggor!
+        [0, 0.13, 0.26].forEach((off, idx) => {
+          const len = 0.07;
+          const buf = ac.createBuffer(1, Math.floor(ac.sampleRate * len), ac.sampleRate);
+          const data = buf.getChannelData(0);
+          for (let i = 0; i < data.length; i++) {
+            data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
+          }
+          const src = ac.createBufferSource();
+          src.buffer = buf;
+          const flt = ac.createBiquadFilter();
+          flt.type = "bandpass";
+          flt.frequency.value = tool === "carrot" ? 1350 + idx * 120 : 1050 + idx * 100;
+          const g = ac.createGain();
+          g.gain.setValueAtTime(0.22 * vs, now + off);
+          g.gain.exponentialRampToValueAtTime(0.001, now + off + len);
+          src.connect(flt); flt.connect(g); g.connect(ac.destination);
+          src.start(now + off);
+          this.playTone(tool === "carrot" ? 520 + idx * 55 : 440 + idx * 50, 0.08, "piano", 0.12);
+        });
+      } else {
+        // Hö: mjukt mums-mums!
+        [0, 0.16, 0.32].forEach((off, idx) => {
+          this.playTone(340 + idx * 35, 0.11, "triangle", 0.13);
+          const len = 0.09;
+          const buf = ac.createBuffer(1, Math.floor(ac.sampleRate * len), ac.sampleRate);
+          const data = buf.getChannelData(0);
+          for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.sin((i / data.length) * Math.PI);
+          const src = ac.createBufferSource();
+          src.buffer = buf;
+          const flt = ac.createBiquadFilter();
+          flt.type = "lowpass";
+          flt.frequency.value = 700;
+          const g = ac.createGain();
+          g.gain.setValueAtTime(0.14 * vs, now + off);
+          g.gain.exponentialRampToValueAtTime(0.001, now + off + len);
+          src.connect(flt); flt.connect(g); g.connect(ac.destination);
+          src.start(now + off);
+        });
+      }
+    },
+
+    // Mjuka, tydliga och gulliga djurljud på Bondgården!
     sfxAnimalSound: function (kind) {
       if (!App.state.soundOn) return;
       const ac = ensureCtx();
@@ -2256,69 +2318,69 @@ window.EddansStad = window.EddansStad || {};
       const vs = volScale();
 
       if (kind === "cow") {
-        // Mjukt, varmt "muuu"
+        // Varmt "muuu"
         const osc = ac.createOscillator();
         const flt = ac.createBiquadFilter();
         const g = ac.createGain();
         osc.type = "sawtooth";
-        osc.frequency.setValueAtTime(145, now);
-        osc.frequency.linearRampToValueAtTime(120, now + 0.55);
+        osc.frequency.setValueAtTime(150, now);
+        osc.frequency.linearRampToValueAtTime(122, now + 0.58);
         flt.type = "lowpass";
-        flt.frequency.value = 380;
+        flt.frequency.value = 460;
         g.gain.setValueAtTime(0.001, now);
-        g.gain.linearRampToValueAtTime(0.11 * vs, now + 0.08);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.62);
+        g.gain.linearRampToValueAtTime(0.17 * vs, now + 0.08);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
         osc.connect(flt); flt.connect(g); g.connect(ac.destination);
-        osc.start(now); osc.stop(now + 0.65);
+        osc.start(now); osc.stop(now + 0.68);
       } else if (kind === "sheep") {
-        // Snällt litet "bää"
+        // Snällt "bää"
         const osc = ac.createOscillator();
         const g = ac.createGain();
         osc.type = "triangle";
-        osc.frequency.setValueAtTime(360, now);
-        osc.frequency.setValueAtTime(340, now + 0.12);
-        osc.frequency.setValueAtTime(360, now + 0.24);
-        osc.frequency.linearRampToValueAtTime(310, now + 0.42);
+        osc.frequency.setValueAtTime(370, now);
+        osc.frequency.setValueAtTime(345, now + 0.12);
+        osc.frequency.setValueAtTime(370, now + 0.24);
+        osc.frequency.linearRampToValueAtTime(315, now + 0.44);
         g.gain.setValueAtTime(0.001, now);
-        g.gain.linearRampToValueAtTime(0.11 * vs, now + 0.05);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+        g.gain.linearRampToValueAtTime(0.17 * vs, now + 0.05);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
         osc.connect(g); g.connect(ac.destination);
-        osc.start(now); osc.stop(now + 0.48);
+        osc.start(now); osc.stop(now + 0.5);
       } else if (kind === "pig") {
-        // Glada små "nöff-nöff"
-        [0, 0.16].forEach((off) => {
+        // Glada "nöff-nöff"
+        [0, 0.17].forEach((off) => {
           const osc = ac.createOscillator();
           const g = ac.createGain();
           osc.type = "triangle";
-          osc.frequency.setValueAtTime(190, now + off);
-          osc.frequency.linearRampToValueAtTime(270, now + off + 0.09);
-          g.gain.setValueAtTime(0.11 * vs, now + off);
-          g.gain.exponentialRampToValueAtTime(0.001, now + off + 0.12);
+          osc.frequency.setValueAtTime(195, now + off);
+          osc.frequency.linearRampToValueAtTime(285, now + off + 0.09);
+          g.gain.setValueAtTime(0.17 * vs, now + off);
+          g.gain.exponentialRampToValueAtTime(0.001, now + off + 0.13);
           osc.connect(g); g.connect(ac.destination);
-          osc.start(now + off); osc.stop(now + off + 0.13);
+          osc.start(now + off); osc.stop(now + off + 0.14);
         });
       } else if (kind === "cat") {
-        // Mjukt litet "mjau"
+        // Gulligt "mjau"
         const osc = ac.createOscillator();
         const g = ac.createGain();
         osc.type = "sine";
-        osc.frequency.setValueAtTime(640, now);
-        osc.frequency.linearRampToValueAtTime(780, now + 0.12);
-        osc.frequency.linearRampToValueAtTime(520, now + 0.36);
+        osc.frequency.setValueAtTime(650, now);
+        osc.frequency.linearRampToValueAtTime(810, now + 0.13);
+        osc.frequency.linearRampToValueAtTime(530, now + 0.38);
         g.gain.setValueAtTime(0.001, now);
-        g.gain.linearRampToValueAtTime(0.1 * vs, now + 0.05);
-        g.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+        g.gain.linearRampToValueAtTime(0.16 * vs, now + 0.05);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
         osc.connect(g); g.connect(ac.destination);
-        osc.start(now); osc.stop(now + 0.42);
+        osc.start(now); osc.stop(now + 0.44);
       } else if (kind === "pony") {
-        // Glatt litet ponny-gnägg (mjuka fallande toner)
-        [680, 620, 560, 490].forEach((f, idx) => {
-          setTimeout(() => this.playTone(f, 0.12, "piano", 0.11), idx * 65);
+        // Glatt ponny-gnägg
+        [720, 650, 580, 510].forEach((f, idx) => {
+          setTimeout(() => this.playTone(f, 0.13, "piano", 0.16), idx * 65);
         });
       } else {
-        // Kanin: sött litet skutt-pling!
-        this.playTone(659.25, 0.12, "bells", 0.11);
-        setTimeout(() => this.playTone(880, 0.16, "bells", 0.11), 85);
+        // Kanin: glatt skutt-pling!
+        this.playTone(659.25, 0.14, "bells", 0.16);
+        setTimeout(() => this.playTone(880, 0.18, "bells", 0.16), 85);
       }
     }
   };
@@ -9297,14 +9359,21 @@ window.EddansStad = window.EddansStad || {};
   let roadLightTimer = 0;
   let roadLightRect = null;
 
-  // Glittrande samlarsaker längs landsvägen!
-  let roadPickups = [];
-  let roadPickupRects = [];
-
   // Söta ankor som knallar över vägen vid dist 1850
   let duckCrossPos = 1850;
-  let duckProgress = 0; // 0 = väntar, 0..1 = korsar, >1 = klara!
+  let duckProgress = 0;
   let ducksPassed = false;
+
+  // Fjärilar i sommarluften längs landsvägen!
+  const BUTTERFLIES = [
+    { pos: 380,  yOff: -85, col: "#f472b6", phase: 0.4 },
+    { pos: 820,  yOff: -65, col: "#facc15", phase: 1.8 },
+    { pos: 1460, yOff: -90, col: "#60a5fa", phase: 2.9 },
+    { pos: 2120, yOff: -72, col: "#c084fc", phase: 0.9 }
+  ];
+
+  // Valfri fin fyrklöver på bondgården (inga störiga auto-samlare på bilvägen!)
+  let farmCloverRect = null;
 
   function resetDrive() {
     driveDist = 0;
@@ -9314,11 +9383,6 @@ window.EddansStad = window.EddansStad || {};
     roadLightTimer = 0;
     duckProgress = 0;
     ducksPassed = false;
-    roadPickups = [
-      { id: "country_acorn",  icon: "🌰", pos: 540,  collected: false },
-      { id: "country_clover", icon: "🍀", pos: 1480, collected: false },
-      { id: "country_feather", icon: "🪶", pos: 2180, collected: false }
-    ];
   }
 
   function toggleRoadLight() {
@@ -9448,17 +9512,6 @@ window.EddansStad = window.EddansStad || {};
     driveSpeed += (targetSpeed - driveSpeed) * Math.min(1, dt * 4.5);
     driveDist += driveSpeed * dt;
 
-    // Plocka samlarsaker automatiskt om man kör förbi dem också (eller klickar på dem)!
-    for (const p of roadPickups) {
-      if (!p.collected && Math.abs(p.pos - driveDist) < 60) {
-        p.collected = true;
-        const px = cw * 0.32;
-        const py = ch * 0.58;
-        spawnParticles(px, py - 24, [p.icon, "⭐", "✨"], 12);
-        grantCollectible(p.id, px, py - 24);
-      }
-    }
-
     // Framme vid Bondgården!
     if (driveDist >= ROAD_LENGTH) {
       driveDist = ROAD_LENGTH;
@@ -9467,23 +9520,41 @@ window.EddansStad = window.EddansStad || {};
   }
 
   function renderDrive(ctx, cw, ch, time) {
-    // Klarblå svensk sommarhimmel
+    // Varm, klar svensk sommarhimmel med mjuk solnedgångskant
     const sky = ctx.createLinearGradient(0, 0, 0, ch * 0.55);
-    sky.addColorStop(0, "#4fb3f6");
-    sky.addColorStop(1, "#d8f3ff");
+    sky.addColorStop(0, "#3ca5f5");
+    sky.addColorStop(0.6, "#a4dcff");
+    sky.addColorStop(1, "#fef3c7");
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, cw, ch);
 
-    // Sol
+    // Mjuk pastellregnbåge borta vid horisonten!
+    const rbX = cw * 0.68 - driveDist * 0.04;
+    const rbY = ch * 0.45;
+    ["rgba(244,114,182,0.28)", "rgba(251,191,36,0.28)", "rgba(52,211,153,0.28)", "rgba(96,165,250,0.28)"].forEach((col, i) => {
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.arc(rbX, rbY, 175 - i * 10, Math.PI, 0);
+      ctx.stroke();
+    });
+
+    // Sol med mjuka varma strålar
+    const sunX = cw * 0.86;
+    const sunY = ch * 0.14;
+    ctx.fillStyle = "rgba(253, 224, 71, 0.25)";
+    ctx.beginPath();
+    ctx.arc(sunX, sunY, 56 + Math.sin(time * 1.5) * 4, 0, Math.PI * 2);
+    ctx.fill();
     ctx.fillStyle = "#fde047";
     ctx.beginPath();
-    ctx.arc(cw * 0.86, ch * 0.14, 34, 0, Math.PI * 2);
+    ctx.arc(sunX, sunY, 34, 0, Math.PI * 2);
     ctx.fill();
 
     // Moln i lugn parallax
-    ctx.fillStyle = "rgba(255,255,255,0.9)";
+    ctx.fillStyle = "rgba(255,255,255,0.92)";
     for (let i = 0; i < 5; i++) {
-      const cx = (((i * 320 - driveDist * 0.12) % (cw + 200)) + (cw + 200)) % (cw + 200) - 100;
+      const cx = (((i * 320 - driveDist * 0.10) % (cw + 200)) + (cw + 200)) % (cw + 200) - 100;
       const cy = ch * 0.12 + (i % 3) * 28;
       ctx.beginPath();
       ctx.arc(cx, cy, 22, 0, Math.PI * 2);
@@ -9492,68 +9563,237 @@ window.EddansStad = window.EddansStad || {};
       ctx.fill();
     }
 
-    const horizonY = Math.round(ch * 0.44);
-    const roadY = Math.round(ch * 0.62);
+    // Små fåglar som glider på sommarhimlen
+    ctx.strokeStyle = "#334155";
+    ctx.lineWidth = 2;
+    for (let b = 0; b < 3; b++) {
+      const bx = (((cw * 0.2 + b * 240 - driveDist * 0.16 + time * 16) % (cw + 80)) + (cw + 80)) % (cw + 80) - 40;
+      const by = ch * 0.20 + b * 14 + Math.sin(time * 4 + b) * 3;
+      const flap = Math.sin(time * 5.5 + b) * 3.5;
+      ctx.beginPath();
+      ctx.moveTo(bx - 7, by + flap);
+      ctx.quadraticCurveTo(bx - 3, by - 4, bx, by);
+      ctx.quadraticCurveTo(bx + 3, by - 4, bx + 7, by + flap);
+      ctx.stroke();
+    }
 
-    // Mjuka gröna kullar i bakgrunden
-    ctx.fillStyle = "#5bc968";
+    const horizonY = Math.round(ch * 0.42);
+    const roadY = Math.round(ch * 0.64);
+
+    // Lager 1: Fjärran blågröna skogskullar
+    ctx.fillStyle = "#5ec492";
     ctx.beginPath();
-    ctx.moveTo(0, horizonY + 30);
+    ctx.moveTo(0, horizonY + 20);
     for (let x = 0; x <= cw + 60; x += 60) {
-      const wx = x + driveDist * 0.25;
-      ctx.lineTo(x, horizonY - 18 - Math.sin(wx * 0.004) * 26 - Math.cos(wx * 0.002) * 16);
+      const wx = x + driveDist * 0.16;
+      ctx.lineTo(x, horizonY - 26 - Math.sin(wx * 0.0035) * 24 - Math.cos(wx * 0.002) * 14);
     }
     ctx.lineTo(cw, ch);
     ctx.lineTo(0, ch);
     ctx.closePath();
     ctx.fill();
 
-    // Solig sommaräng
-    ctx.fillStyle = "#84df65";
-    ctx.fillRect(0, horizonY + 12, cw, ch - horizonY);
+    // Lager 2: Mjuka sommargröna kullar med en söt väderkvarn i fjärran!
+    ctx.fillStyle = "#68d86b";
+    ctx.beginPath();
+    ctx.moveTo(0, horizonY + 34);
+    for (let x = 0; x <= cw + 60; x += 60) {
+      const wx = x + driveDist * 0.30;
+      ctx.lineTo(x, horizonY - 6 - Math.sin(wx * 0.005) * 18);
+    }
+    ctx.lineTo(cw, ch);
+    ctx.lineTo(0, ch);
+    ctx.closePath();
+    ctx.fill();
 
-    // Röda små stugor, björkar & gärdsgård som rullar förbi!
+    // Söt snurrande väderkvarn på kullen i fjärran
+    const millX = cw * 0.72 - driveDist * 0.28 + 380;
+    if (millX > -80 && millX < cw + 80) {
+      const millY = horizonY - 6;
+      ctx.fillStyle = "#b45309";
+      ctx.beginPath();
+      ctx.moveTo(millX - 16, millY + 26);
+      ctx.lineTo(millX - 10, millY - 14);
+      ctx.lineTo(millX + 10, millY - 14);
+      ctx.lineTo(millX + 16, millY + 26);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = "#dc2626";
+      ctx.beginPath();
+      ctx.arc(millX, millY - 14, 11, Math.PI, 0);
+      ctx.fill();
+      // Snurrande vingar
+      ctx.save();
+      ctx.translate(millX, millY - 12);
+      ctx.rotate(time * 0.9);
+      ctx.strokeStyle = "#fef3c7";
+      ctx.lineWidth = 4;
+      for (let w = 0; w < 4; w++) {
+        ctx.rotate(Math.PI / 2);
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(0, -32);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Glittrande sommarsjö med liten vit segelbåt!
+    const lakeX = cw * 0.30 + (860 - driveDist) * 0.45;
+    if (lakeX > -260 && lakeX < cw + 260) {
+      const lakeY = horizonY + 28;
+      ctx.fillStyle = "#38bdf8";
+      ctx.beginPath();
+      ctx.ellipse(lakeX, lakeY, 175, 28, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,0.45)";
+      ctx.beginPath();
+      ctx.ellipse(lakeX - 45 + Math.sin(time * 2) * 8, lakeY - 5, 36, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Liten segelbåt!
+      const bx = lakeX + 24 + Math.sin(time * 0.7) * 18;
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.moveTo(bx, lakeY + 2);
+      ctx.lineTo(bx, lakeY - 22);
+      ctx.lineTo(bx + 16, lakeY - 3);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = "#ef4444";
+      ctx.fillRect(bx - 10, lakeY + 2, 24, 5);
+    }
+
+    // Solig sommaräng fram till vägen
+    ctx.fillStyle = "#88e367";
+    ctx.fillRect(0, horizonY + 40, cw, ch - horizonY);
+
     const carScreenX = Math.round(cw * 0.30);
     const worldToScreen = (worldPos) => carScreenX + (worldPos - driveDist);
 
-    // Stugor & hagar i bakgrunden
-    [420, 1280, 2100].forEach((pos) => {
+    // Gyllene höbalar på ängarna!
+    [280, 680, 1520, 1660, 2260].forEach((pos, idx) => {
+      const hx = worldToScreen(pos);
+      if (hx < -60 || hx > cw + 60) return;
+      const hy = horizonY + 56 + (idx % 2) * 14;
+      ctx.fillStyle = "#eab308";
+      ctx.beginPath();
+      ctx.arc(hx, hy, 18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#ca8a04";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(hx, hy, 11, 0, Math.PI * 1.6);
+      ctx.stroke();
+    });
+
+    // Röda svenska stugor med vit knut, blommande gård & mjuk skorstensrök!
+    [420, 1340, 2120].forEach((pos) => {
       const sx = worldToScreen(pos);
       if (sx < -160 || sx > cw + 160) return;
-      const sy = horizonY - 8;
+      const sy = horizonY + 18;
+      // Skorsten & mysig vit rökpuff
+      ctx.fillStyle = "#475569";
+      ctx.fillRect(sx + 54, sy - 28, 10, 18);
+      for (let r = 0; r < 3; r++) {
+        const puffY = sy - 34 - ((time * 16 + r * 14) % 36);
+        const puffX = sx + 59 + Math.sin(time * 2 + r) * 5;
+        ctx.fillStyle = "rgba(255,255,255,0.65)";
+        ctx.beginPath();
+        ctx.arc(puffX, puffY, 6 + r * 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.fillStyle = "#c83232";
-      roundRect(ctx, sx, sy, 76, 48, 4);
+      roundRect(ctx, sx, sy, 82, 50, 4);
       ctx.fill();
       ctx.fillStyle = "#ffffff";
-      ctx.fillRect(sx, sy, 5, 48);
-      ctx.fillRect(sx + 71, sy, 5, 48);
+      ctx.fillRect(sx, sy, 5, 50);
+      ctx.fillRect(sx + 77, sy, 5, 50);
       ctx.fillStyle = "#1e293b";
       ctx.beginPath();
       ctx.moveTo(sx - 8, sy + 2);
-      ctx.lineTo(sx + 38, sy - 26);
-      ctx.lineTo(sx + 84, sy + 2);
+      ctx.lineTo(sx + 41, sy - 26);
+      ctx.lineTo(sx + 90, sy + 2);
       ctx.closePath();
       ctx.fill();
-      ctx.fillStyle = "#bae6fd";
-      ctx.fillRect(sx + 16, sy + 14, 14, 14);
-      ctx.fillRect(sx + 46, sy + 14, 14, 14);
+      ctx.fillStyle = "#fef08a";
+      ctx.fillRect(sx + 15, sy + 14, 15, 15);
+      ctx.fillRect(sx + 52, sy + 14, 15, 15);
+      ctx.fillStyle = "#78350f";
+      ctx.fillRect(sx + 34, sy + 24, 14, 26);
+      // Solrosor vid stugknuten!
+      ctx.font = "18px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("🌻", sx - 12, sy + 48);
+      ctx.fillText("🌷", sx + 94, sy + 48);
     });
 
-    // Björkar längs vägkanten
+    // Söta betande smådjur i hagarna längs vägen (kor & hästar i fjärran!)
+    [600, 1200, 1720, 2340].forEach((pos, i) => {
+      const ax = worldToScreen(pos);
+      if (ax < -60 || ax > cw + 60) return;
+      const ay = horizonY + 76 + (i % 2) * 10;
+      ctx.font = "26px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(i % 2 === 0 ? "🐄" : "🐴", ax, ay);
+    });
+
+    // Vit gärdsgård längs ängen bakom vägen
+    const fenceY = roadY - 58;
+    ctx.fillStyle = "#fffbeb";
+    ctx.fillRect(0, fenceY, cw, 5);
+    ctx.fillRect(0, fenceY + 12, cw, 5);
+    const fenceOff = -(driveDist % 58);
+    for (let fx = fenceOff; fx < cw + 58; fx += 58) {
+      ctx.fillRect(fx, fenceY - 5, 6, 28);
+    }
+
+    // Björkar & blommande vägrenar (prästkragar, blåklockor, smörblommor!)
     for (let tp = 120; tp < ROAD_LENGTH + 300; tp += 240) {
       const tx = worldToScreen(tp);
       if (tx < -80 || tx > cw + 80) continue;
       const ty = roadY - 56;
       ctx.fillStyle = "#f8fafc";
-      ctx.fillRect(tx - 4, ty - 24, 8, 34);
+      ctx.fillRect(tx - 4, ty - 26, 8, 36);
       ctx.fillStyle = "#1e293b";
-      ctx.fillRect(tx - 4, ty - 14, 5, 2.5);
-      ctx.fillRect(tx - 1, ty - 4, 5, 2.5);
+      ctx.fillRect(tx - 4, ty - 16, 5, 2.5);
+      ctx.fillRect(tx - 1, ty - 6, 5, 2.5);
       ctx.fillStyle = "#22c55e";
       ctx.beginPath();
-      ctx.arc(tx, ty - 34, 22, 0, Math.PI * 2);
-      ctx.arc(tx - 14, ty - 24, 16, 0, Math.PI * 2);
-      ctx.arc(tx + 14, ty - 24, 16, 0, Math.PI * 2);
+      ctx.arc(tx, ty - 36, 22, 0, Math.PI * 2);
+      ctx.arc(tx - 14, ty - 26, 16, 0, Math.PI * 2);
+      ctx.arc(tx + 14, ty - 26, 16, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Små ängsblommor längs både övre och nedre vägkanten
+    const flowerStep = 72;
+    const fOff = -(driveDist % flowerStep);
+    const flCols = ["#ffffff", "#fde047", "#60a5fa", "#f472b6"];
+    for (let i = 0; i * flowerStep < cw + 140; i++) {
+      const fx = fOff + i * flowerStep;
+      const col = flCols[(Math.floor(driveDist / flowerStep) + i) % flCols.length];
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.arc(fx, roadY - 45, 4.5, 0, Math.PI * 2);
+      ctx.arc(fx + 28, roadY + 64, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#facc15";
+      ctx.beginPath();
+      ctx.arc(fx, roadY - 45, 2, 0, Math.PI * 2);
+      ctx.arc(fx + 28, roadY + 64, 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Fladdrande fjärilar i sommarluften!
+    for (const bf of BUTTERFLIES) {
+      const bx = worldToScreen(bf.pos) + Math.sin(time * 2 + bf.phase) * 26;
+      if (bx < -40 || bx > cw + 40) continue;
+      const by = roadY + bf.yOff + Math.cos(time * 3.2 + bf.phase) * 14;
+      const wing = 4 + Math.abs(Math.sin(time * 11 + bf.phase)) * 6;
+      ctx.fillStyle = bf.col;
+      ctx.beginPath();
+      ctx.ellipse(bx - 4, by, wing, 5, -0.3, 0, Math.PI * 2);
+      ctx.ellipse(bx + 4, by, wing, 5, 0.3, 0, Math.PI * 2);
       ctx.fill();
     }
 
@@ -9586,7 +9826,6 @@ window.EddansStad = window.EddansStad || {};
     ctx.fillStyle = "#facc15";
     ctx.fillRect(0, roadY - 38, cw, 5);
     ctx.fillRect(0, roadY + 49, cw, 5);
-    // Vit streckad mittlinje som rör sig i takt med bilen!
     ctx.fillStyle = "#ffffff";
     const dashOff = -(driveDist % 64);
     for (let dx = dashOff; dx < cw + 64; dx += 64) {
@@ -9597,10 +9836,8 @@ window.EddansStad = window.EddansStad || {};
     const lx = worldToScreen(roadLightPos + 55);
     roadLightRect = null;
     if (lx > -60 && lx < cw + 60) {
-      // Stopplinje
       ctx.fillStyle = "#ffffff";
       ctx.fillRect(lx - 26, roadY - 32, 9, 78);
-      // Stolpe & lykta
       ctx.fillStyle = "#334155";
       ctx.fillRect(lx - 4, roadY - 124, 8, 88);
       ctx.fillStyle = "#0f172a";
@@ -9631,30 +9868,6 @@ window.EddansStad = window.EddansStad || {};
       ctx.font = "20px sans-serif";
       ctx.fillText("🐥", dx + 14, duckY - 16);
       ctx.fillText("🐥", dx + 26, duckY - 28);
-    }
-
-    // Glittrande naturfynd i vägkanten!
-    roadPickupRects = [];
-    for (const p of roadPickups) {
-      if (p.collected) continue;
-      const px = worldToScreen(p.pos);
-      if (px < -40 || px > cw + 40) continue;
-      const py = roadY - 20 + Math.sin(time * 4 + p.pos) * 4;
-      ctx.fillStyle = "rgba(253, 224, 71, 0.38)";
-      ctx.beginPath();
-      ctx.arc(px, py, 26, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "#ffffff";
-      ctx.strokeStyle = "#f59e0b";
-      ctx.lineWidth = 3.5;
-      ctx.beginPath();
-      ctx.arc(px, py, 20, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.font = "24px sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText(p.icon, px, py + 8);
-      roadPickupRects.push({ p: p, x: px, y: py });
     }
 
     // Eddans bil!
@@ -9992,7 +10205,9 @@ window.EddansStad = window.EddansStad || {};
         t: 0
       });
       feedCount += 1;
-      App.audio.sfxAnimalSound(a.kind);
+      // Tydligt mums-/knapra-/slurp-ljud + djurets eget läte direkt efter!
+      App.audio.sfxFoodMunch(selectedTool);
+      setTimeout(() => App.audio.sfxAnimalSound(a.kind), 280);
       spawnParticles(ax, ay - 26, [ico, "💛", "⭐"], 12);
       if (feedCount === 3 && !App.state.collection.includes("country_carrot")) {
         grantCollectible("country_carrot", ax, ay - 30);
@@ -10157,11 +10372,25 @@ window.EddansStad = window.EddansStad || {};
       ctx.fillRect(fx, fenceY - 8, 9, 44);
     }
 
-    // Små blommor i hagen
+    // Små blommor i hagen + en valfri glittrande fyrklöver att hitta i gräset!
     [0.12, 0.28, 0.52, 0.72, 0.90].forEach((xf, i) => {
       ctx.font = "18px sans-serif";
       ctx.fillText(i % 2 === 0 ? "🌼" : "🌻", cw * xf, ch * (0.62 + (i % 3) * 0.05));
     });
+
+    farmCloverRect = null;
+    if (!App.state.collection.includes("country_clover")) {
+      const clX = cw * 0.14;
+      const clY = ch * 0.72 + Math.sin(time * 3) * 3;
+      ctx.fillStyle = "rgba(253, 224, 71, 0.32)";
+      ctx.beginPath();
+      ctx.arc(clX, clY - 6, 22, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.font = "26px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("🍀", clX, clY + 4);
+      farmCloverRect = { x: clX, y: clY };
+    }
 
     // Alla 6 söta djuren!
     for (const a of ANIMALS) {
@@ -10259,35 +10488,32 @@ window.EddansStad = window.EddansStad || {};
 
     selectTool: function (tool) {
       selectedTool = tool;
-      App.audio.sfxClick();
+      if (TOOL_ICONS[tool]) App.audio.sfxFoodMunch(tool);
+      else App.audio.sfxClick();
       updateCountryUI();
     },
 
     handleClick: function (sx, sy, cw, ch) {
       if (subMode === "drive") {
-        // 1. Klick på glittrande naturfynd
-        for (const r of roadPickupRects) {
-          if (Math.hypot(sx - r.x, sy - r.y) < 38) {
-            r.p.collected = true;
-            spawnParticles(r.x, r.y, [r.p.icon, "⭐", "✨"], 14);
-            grantCollectible(r.p.id, r.x, r.y);
-            return;
-          }
-        }
-        // 2. Klick på trafikljuset
+        // 1. Klick på trafikljuset
         if (roadLightRect && sx >= roadLightRect.x && sx <= roadLightRect.x + roadLightRect.w &&
             sy >= roadLightRect.y && sy <= roadLightRect.y + roadLightRect.h) {
           toggleRoadLight();
           return;
         }
-        // 3. Klick på bilen -> tuta glatt!
-        if (Math.abs(sx - cw * 0.30) < 75 && Math.abs(sy - ch * 0.62) < 55) {
+        // 2. Klick på bilen -> tuta glatt!
+        if (Math.abs(sx - cw * 0.30) < 75 && Math.abs(sy - ch * 0.64) < 55) {
           this.honkDrive();
         }
         return;
       }
 
       // Bondgården:
+      // 0. Klick på den lilla fyrklövern i gräset
+      if (farmCloverRect && Math.hypot(sx - farmCloverRect.x, sy - farmCloverRect.y) < 34) {
+        grantCollectible("country_clover", farmCloverRect.x, farmCloverRect.y);
+        return;
+      }
       // 1. Klick på traktorn!
       if (tractorRect && sx >= tractorRect.x && sx <= tractorRect.x + tractorRect.w &&
           sy >= tractorRect.y && sy <= tractorRect.y + tractorRect.h) {
