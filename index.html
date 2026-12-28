@@ -1037,8 +1037,8 @@ html, body {
   flex-wrap: wrap;
   justify-content: center;
   background: rgba(15, 23, 42, 0.84);
-  padding: 7px 12px;
-  border-radius: 999px;
+  padding: 7px 14px;
+  border-radius: 26px;
   backdrop-filter: blur(6px);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
 }
@@ -1305,36 +1305,37 @@ html, body {
     <!-- Shoppingcentrum-kontroller nere -->
     <div id="mall-ui" class="hidden">
       <div class="mall-row mall-tabs">
-        <button class="mall-tab active" data-mall-tab="parking" type="button">🚗 BILKÖ</button>
-        <button class="mall-tab" data-mall-tab="carwash" type="button">🫧 BILTVÄTT</button>
-        <button class="mall-tab" data-mall-tab="elevator" type="button">🛗 HISS</button>
-        <button class="mall-tab" data-mall-tab="checkout" type="button">🛒 KASSA</button>
+        <button class="mall-tab active" data-mall-tab="parking" type="button">🅿️ PARKERING &amp; TVÄTT</button>
+        <button class="mall-tab" data-mall-tab="elevator" type="button">🛗 INNE: HISS</button>
+        <button class="mall-tab" data-mall-tab="checkout" type="button">🛒 INNE: KASSA</button>
       </div>
 
-      <!-- Flik 1: Bilkö & Parkering -->
+      <!-- Utsidan: Bilkö, Parkering & Trafikljus -->
       <div class="mall-row mall-actions" id="mall-bar-parking">
-        <button class="mall-action-btn" data-add-car="red" type="button">🚗 RÖD</button>
-        <button class="mall-action-btn" data-add-car="yellow" type="button">🚕 GUL</button>
-        <button class="mall-action-btn" data-add-car="green" type="button">🚙 GRÖN</button>
-        <button class="mall-action-btn" data-add-car="blue" type="button">🚘 BLÅ</button>
-        <button class="mall-action-btn" data-add-car="bus" type="button">🚌 BUSS</button>
-        <button class="mall-action-btn" data-add-car="icecream" type="button">🍦 GLASS</button>
-        <button class="mall-action-btn" data-add-car="police" type="button">🚓 POLIS</button>
+        <button class="mall-action-btn" data-add-car="red" type="button">+ 🚗 RÖD</button>
+        <button class="mall-action-btn" data-add-car="yellow" type="button">+ 🚕 GUL</button>
+        <button class="mall-action-btn" data-add-car="green" type="button">+ 🚙 GRÖN</button>
+        <button class="mall-action-btn" data-add-car="blue" type="button">+ 🚘 BLÅ</button>
+        <button class="mall-action-btn" data-add-car="bus" type="button">+ 🚌 BUSS</button>
+        <button class="mall-action-btn" data-add-car="icecream" type="button">+ 🍦 GLASS</button>
+        <button class="mall-action-btn" data-add-car="police" type="button">+ 🚓 POLIS</button>
         <button class="mall-action-btn mall-accent" id="btn-mall-park" type="button">🅿️ PARKERA</button>
+        <button class="mall-action-btn mall-accent" id="btn-mall-queue" type="button">🚗 STÄLL I KÖ</button>
         <button class="mall-action-btn mall-accent" id="btn-mall-sort" type="button">🌈 SORTERA</button>
-        <button class="mall-action-btn mall-accent" id="btn-mall-light" type="button">🔴 RÖTT (SLÄPP)</button>
+        <button class="mall-action-btn mall-accent" id="btn-mall-wash" type="button">🫧 TVÄTTA BIL</button>
+        <button class="mall-action-btn mall-accent" id="btn-mall-light" type="button">🚦 SLÄPP KÖN</button>
       </div>
 
-      <!-- Flik 2: Biltvätt -->
+      <!-- Biltvätt-knappar (visas direkt när en bil är inne i Biltvätten på parkeringen!) -->
       <div class="mall-row mall-actions hidden" id="mall-bar-carwash">
         <button class="mall-action-btn" data-wash="foam" type="button">1. 🫧 SKUM</button>
         <button class="mall-action-btn" data-wash="brush" type="button">2. 🌀 BORSTAR</button>
         <button class="mall-action-btn" data-wash="rinse" type="button">3. 💧 SKÖLJ</button>
         <button class="mall-action-btn mall-accent" data-wash="dry" type="button">4. 💨 TORKA</button>
-        <button class="mall-action-btn" id="btn-wash-next" type="button">🚗 BYT BIL</button>
+        <button class="mall-action-btn" id="btn-wash-done" type="button">← TILLBAKA TILL PARKERING</button>
       </div>
 
-      <!-- Flik 3: Hiss -->
+      <!-- Inne: Hiss -->
       <div class="mall-row mall-actions hidden" id="mall-bar-elevator">
         <button class="mall-action-btn" data-floor="1" type="button">1️⃣ ENTRÉ</button>
         <button class="mall-action-btn" data-floor="2" type="button">2️⃣ LEKSAKER</button>
@@ -1343,7 +1344,7 @@ html, body {
         <button class="mall-action-btn mall-accent" id="btn-elev-door" type="button">◀▶ DÖRR</button>
       </div>
 
-      <!-- Flik 4: Kassa -->
+      <!-- Inne: Kassa -->
       <div class="mall-row mall-actions hidden" id="mall-bar-checkout">
         <button class="mall-action-btn mall-accent" id="btn-checkout-receipt" type="button">🧾 SKRIV KVITTO</button>
         <button class="mall-action-btn" id="btn-checkout-clear" type="button">🗑️ NY PÅSE</button>
@@ -6616,11 +6617,12 @@ window.EddansStad = window.EddansStad || {};
 window.EddansStad = window.EddansStad || {};
 
 (function (App) {
-  // 4 sköna, tydliga flikar inne på Shoppingcentret:
-  // "parking" (Bilkö & Parkering) | "carwash" (Biltvätt) | "elevator" (Hiss) | "checkout" (Kassa)
+  // 3 supertydliga delar av Shoppingcentret:
+  // "parking" (Utsidan: Parkering, Bilkö, Trafikljus & Biltvätten integrerad i samma scen!)
+  // "elevator" (Inne: Hissen)
+  // "checkout" (Inne: Kassan)
   let subMode = "parking";
 
-  // Gemensamma partiklar
   let particles = [];
 
   function roundRect(ctx, x, y, w, h, r) {
@@ -6664,7 +6666,7 @@ window.EddansStad = window.EddansStad || {};
   }
 
   // =========================================================================
-  // DELAD BIL-RITARE (sidovy, ren & tydlig, 9 färgglada fordon!)
+  // DELAD BIL-RITARE (sidovy, 9 färgglada fordon!)
   // =========================================================================
   const VEHICLE_CATALOG = [
     { id: "red",      label: "RÖD",      kind: "car",      color: "#ef4444", roof: "#dc2626", sortKey: 1, horn: "car" },
@@ -6682,36 +6684,33 @@ window.EddansStad = window.EddansStad || {};
     const o = opts || {};
     const s = scale || 1;
     const bounce = o.bounce || 0;
+    const lifted = o.lifted ? 10 : 0;
     ctx.save();
-    ctx.translate(x, y - bounce);
+    ctx.translate(x, y - bounce - lifted);
     ctx.scale(s, s);
 
     // Skugga på marken
-    ctx.fillStyle = "rgba(15, 23, 42, 0.22)";
+    ctx.fillStyle = o.lifted ? "rgba(15, 23, 42, 0.32)" : "rgba(15, 23, 42, 0.22)";
     ctx.beginPath();
-    ctx.ellipse(0, 18 + bounce, v.kind === "bus" ? 50 : 42, 8, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 18 + bounce + lifted / s, v.kind === "bus" ? 50 : 42, 8, 0, 0, Math.PI * 2);
     ctx.fill();
 
     if (v.kind === "bus") {
-      // Snygg rund buss
       ctx.fillStyle = v.color;
       roundRect(ctx, -50, -34, 100, 46, 10);
       ctx.fill();
       ctx.fillStyle = "#fef08a";
       ctx.fillRect(-50, -6, 100, 7);
-      // Fönster
       ctx.fillStyle = "#e0f2fe";
       for (let i = 0; i < 4; i++) {
         roundRect(ctx, -43 + i * 22, -27, 17, 15, 4);
         ctx.fill();
       }
-      // Strålkastare
       ctx.fillStyle = "#fef08a";
       ctx.beginPath();
       ctx.arc(48, 2, 4.5, 0, Math.PI * 2);
       ctx.fill();
     } else if (v.kind === "truck") {
-      // Lastbil med flak/skåp + hytt
       ctx.fillStyle = "#ffffff";
       ctx.strokeStyle = "#cbd5e1";
       ctx.lineWidth = 2;
@@ -6720,7 +6719,6 @@ window.EddansStad = window.EddansStad || {};
       ctx.stroke();
       ctx.fillStyle = "#facc15";
       ctx.fillRect(-46, -18, 58, 9);
-      // Hytt
       ctx.fillStyle = v.color;
       roundRect(ctx, 14, -26, 32, 36, 7);
       ctx.fill();
@@ -6734,7 +6732,6 @@ window.EddansStad = window.EddansStad || {};
       ctx.arc(45, 1, 4, 0, Math.PI * 2);
       ctx.fill();
     } else if (v.kind === "icecream") {
-      // Glassbil med stor glasstrut på taket!
       ctx.fillStyle = "#ffffff";
       roundRect(ctx, -44, -28, 88, 39, 9);
       ctx.fill();
@@ -6745,7 +6742,6 @@ window.EddansStad = window.EddansStad || {};
       ctx.fill();
       roundRect(ctx, -34, -23, 40, 15, 4);
       ctx.fill();
-      // Glasstrut på taket
       ctx.fillStyle = "#d97706";
       ctx.beginPath();
       ctx.moveTo(-12, -28);
@@ -6762,21 +6758,19 @@ window.EddansStad = window.EddansStad || {};
       ctx.arc(43, 2, 4, 0, Math.PI * 2);
       ctx.fill();
     } else {
-      // Personbil & Polisbil
       ctx.fillStyle = v.color;
       roundRect(ctx, -42, -12, 84, 24, 9);
       ctx.fill();
       ctx.fillStyle = v.kind === "police" ? "#f8fafc" : v.color;
       roundRect(ctx, -26, -30, 50, 22, 10);
       ctx.fill();
-      // Fönster
       ctx.fillStyle = "#e0f2fe";
       roundRect(ctx, -21, -26, 18, 13, 4);
       ctx.fill();
+      ctx.fillStyle = "#e0f2fe";
       roundRect(ctx, 1, -26, 18, 13, 4);
       ctx.fill();
       if (v.kind === "police") {
-        // Blå-gul polisrand + blåljus på taket
         ctx.fillStyle = "#1d4ed8";
         ctx.fillRect(-40, -4, 80, 7);
         ctx.fillStyle = "#facc15";
@@ -6785,7 +6779,6 @@ window.EddansStad = window.EddansStad || {};
         roundRect(ctx, -7, -36, 14, 7, 3);
         ctx.fill();
       }
-      // Strålkastare & bakljus
       ctx.fillStyle = "#fef08a";
       ctx.beginPath();
       ctx.arc(40, -1, 4, 0, Math.PI * 2);
@@ -6796,7 +6789,7 @@ window.EddansStad = window.EddansStad || {};
       ctx.fill();
     }
 
-    // Lerprickar (i Biltvätten innan de tvättats bort!)
+    // Lerprickar när bilen är i Biltvätten
     if (o.dirt && o.dirt > 0.02) {
       ctx.save();
       ctx.globalAlpha = o.dirt;
@@ -6809,7 +6802,7 @@ window.EddansStad = window.EddansStad || {};
       ctx.restore();
     }
 
-    // Fluffigt skum (i Biltvätten!)
+    // Fluffigt skum
     if (o.foam && o.foam > 0.02) {
       ctx.save();
       ctx.globalAlpha = Math.min(0.95, o.foam);
@@ -6848,7 +6841,7 @@ window.EddansStad = window.EddansStad || {};
   }
 
   // =========================================================================
-  // 1. PARKERING & BILKÖ
+  // 1. UTSIDAN: PARKERING, BILKÖ, TRAFIKLJUS & INTEGRERAD BILTVÄTT!
   // =========================================================================
   let queueCars = [];       // Bilar uppradade på kö längs körbanan
   let parkedCars = [null, null, null, null, null, null]; // 6 snygga P-rutor!
@@ -6858,21 +6851,31 @@ window.EddansStad = window.EddansStad || {};
   let nextLightAfterYellow = "green";
   let nextCarIdx = 0;
   let totalCarsLined = 0;
-  let mallPickup = null;    // Glittrande samlarsak på parkeringen
+  let mallPickup = null;
+
+  // Integrerad Biltvätt som står direkt bredvid Shoppingcentret på samma parkering!
+  let washCar = null;       // null = ledig biltvätt, annars { spec, x, y, dirt, foam, sparkle, state: 'in'|'ready'|'out' }
+  let washEffect = { type: null, timer: 0 }; // "foam" | "brush" | "rinse" | "dry"
+  let washBubbles = [];
+  let washesDone = 0;
+
+  // Dra-och-släpp för alla bilar på parkeringen & i kön!
+  let dragState = null;     // { car, source: 'queue'|'parked', index, startX, startY, curX, curY, moved }
 
   let parkLayout = {
     cw: 1200,
     ch: 700,
-    lotTopY: 220,
+    lotTopY: 225,
     lotBotY: 365,
     roadY: 455,
     stopLineX: 980,
-    slotXs: []
+    slotXs: [],
+    washBox: { x: 820, y: 82, w: 260, h: 145 },
+    mallDoorBox: { x: 350, y: 120, w: 96, h: 95 }
   };
 
   function seedInitialQueue() {
-    if (queueCars.length > 0 || parkedCars.some(Boolean)) return;
-    // Börja med 3 färgglada bilar som redan rullar in på kö så man fattar direkt!
+    if (queueCars.length > 0 || parkedCars.some(Boolean) || washCar) return;
     for (let i = 0; i < 3; i++) {
       addCarToQueue(VEHICLE_CATALOG[i].id, true);
     }
@@ -6880,7 +6883,6 @@ window.EddansStad = window.EddansStad || {};
 
   function addCarToQueue(vehicleId, silent) {
     if (queueCars.length >= 9) {
-      // Full kö på skärmen -> tuta mjukt med främsta bilen istället!
       if (queueCars[0]) {
         queueCars[0].bounce = 1.0;
         App.audio.sfxCarHorn(queueCars[0].spec.horn);
@@ -6895,54 +6897,157 @@ window.EddansStad = window.EddansStad || {};
       x: startX,
       y: parkLayout.roadY,
       targetX: 0,
-      bounce: 0
+      bounce: 0,
+      sparkle: false
     });
     totalCarsLined += 1;
-    if (!silent) {
-      App.audio.sfxCarHorn(spec.horn);
-    }
+    if (!silent) App.audio.sfxCarHorn(spec.horn);
     if (totalCarsLined >= 5 && !App.state.collection.includes("mall_car") && !mallPickup) {
-      mallPickup = { id: "mall_car", icon: "🚗", xFrac: 0.5, bob: 0 };
+      mallPickup = { id: "mall_car", icon: "🚗", xFrac: 0.48, bob: 0 };
     }
   }
 
-  function sortQueueByColor() {
-    if (queueCars.length <= 1) return;
-    queueCars.sort((a, b) => a.spec.sortKey - b.spec.sortKey);
-    App.audio.sfxHeart();
-    spawnParticles(parkLayout.cw * 0.5, parkLayout.roadY - 40, ["🌈", "✨", "⭐"], 14);
-    if (!App.state.collection.includes("mall_key") && !mallPickup) {
-      mallPickup = { id: "mall_key", icon: "🔑", xFrac: 0.42, bob: 0 };
+  function sendCarToWash(carObj) {
+    // Om det redan står en bil i tvätten, rulla ut den till kön först!
+    if (washCar) {
+      releaseWashCarToQueue();
+    }
+    let chosen = carObj;
+    if (!chosen) {
+      if (queueCars.length > 0) {
+        chosen = queueCars.shift();
+      } else {
+        const pIdx = parkedCars.findIndex((c) => c !== null);
+        if (pIdx !== -1) {
+          chosen = parkedCars[pIdx];
+          parkedCars[pIdx] = null;
+        } else {
+          // Skapa en ny smutsig bil som kör rakt in i biltvätten!
+          const spec = VEHICLE_CATALOG[nextCarIdx % VEHICLE_CATALOG.length];
+          nextCarIdx += 1;
+          chosen = { spec: spec, x: parkLayout.washBox.x - 60, y: parkLayout.washBox.y + parkLayout.washBox.h - 28, bounce: 0 };
+        }
+      }
+    }
+    washCar = {
+      spec: chosen.spec,
+      x: chosen.x,
+      y: chosen.y,
+      dirt: 1.0,
+      foam: 0.0,
+      sparkle: false,
+      state: "entering"
+    };
+    washEffect = { type: null, timer: 0 };
+    App.audio.sfxCarHorn(washCar.spec.horn);
+    updateMallButtonsUI();
+  }
+
+  function releaseWashCarToQueue() {
+    if (!washCar) return;
+    const finished = {
+      spec: washCar.spec,
+      x: washCar.x,
+      y: washCar.y,
+      targetX: 0,
+      bounce: 0.8,
+      sparkle: washCar.sparkle
+    };
+    washCar = null;
+    washEffect = { type: null, timer: 0 };
+    if (queueCars.length < 9) {
+      queueCars.unshift(finished);
+    } else {
+      const freeSlot = parkedCars.findIndex((c) => c === null);
+      if (freeSlot !== -1) parkedCars[freeSlot] = finished;
+      else exitingCars.push(Object.assign(finished, { delay: 0 }));
+    }
+    updateMallButtonsUI();
+  }
+
+  function triggerWashStep(step) {
+    if (!washCar) {
+      sendCarToWash(null);
+    }
+    if (!washCar) return;
+    washEffect = { type: step, timer: 1.45 };
+    if (step === "foam" || step === "brush") {
+      App.audio.sfxBubbles();
+    } else {
+      App.audio.sfxWaterSpray();
+    }
+  }
+
+  // "STÄLL I KÖ"-knappen: flyttar ut parkerade bilar i kön (och fyller på om inga är parkerade!)
+  function moveParkedToQueue() {
+    let moved = 0;
+    for (let i = 0; i < parkedCars.length; i++) {
+      if (parkedCars[i] && queueCars.length < 9) {
+        queueCars.push(parkedCars[i]);
+        parkedCars[i] = null;
+        moved += 1;
+      }
+    }
+    if (moved > 0) {
+      App.audio.sfxCarHorn(queueCars[queueCars.length - 1].spec.horn);
+      spawnParticles(parkLayout.cw * 0.5, parkLayout.roadY - 30, ["🚗", "✨"], 10);
+    } else {
+      // Alla bilar står redan i kön -> lägg till en ny glad bil i kön så knappen ALLTID gör något kul!
+      addCarToQueue(null, false);
+    }
+  }
+
+  function sortAllByColor() {
+    let didSort = false;
+    if (queueCars.length > 1) {
+      queueCars.sort((a, b) => a.spec.sortKey - b.spec.sortKey);
+      didSort = true;
+    }
+    const nonEmptyParked = parkedCars.filter(Boolean);
+    if (nonEmptyParked.length > 1) {
+      nonEmptyParked.sort((a, b) => a.spec.sortKey - b.spec.sortKey);
+      for (let i = 0; i < parkedCars.length; i++) {
+        parkedCars[i] = nonEmptyParked[i] || null;
+      }
+      didSort = true;
+    }
+    if (didSort) {
+      App.audio.sfxHeart();
+      spawnParticles(parkLayout.cw * 0.5, parkLayout.roadY - 40, ["🌈", "✨", "⭐"], 14);
+      if (!App.state.collection.includes("mall_key") && !mallPickup) {
+        mallPickup = { id: "mall_key", icon: "🔑", xFrac: 0.36, bob: 0 };
+      }
+    } else {
+      App.audio.sfxClick();
     }
   }
 
   function parkFrontCar(preferredSlot) {
-    if (queueCars.length === 0) return;
-    let slotIdx = preferredSlot !== undefined ? preferredSlot : parkedCars.findIndex((x) => x === null);
+    if (queueCars.length === 0) {
+      App.audio.sfxClick();
+      return;
+    }
+    const slotIdx = preferredSlot !== undefined ? preferredSlot : parkedCars.findIndex((x) => x === null);
     if (slotIdx === -1 || parkedCars[slotIdx] !== null) {
-      // Alla P-rutor fulla -> flytta ut en parkerad bil eller tuta glatt
       App.audio.sfxClick();
       return;
     }
     const car = queueCars.shift();
-    car.parkSlot = slotIdx;
-    car.targetX = parkLayout.slotXs[slotIdx];
-    car.targetY = parkLayout.lotTopY + 62;
     parkedCars[slotIdx] = car;
     App.audio.sfxClick();
-    spawnParticles(car.targetX, car.targetY - 20, ["🅿️", "✨"], 6);
+    spawnParticles(parkLayout.slotXs[slotIdx], parkLayout.lotTopY + 52, ["🅿️", "✨"], 6);
   }
 
   function toggleTrafficLight() {
     if (trafficLight === "red") {
       trafficLight = "yellow";
       nextLightAfterYellow = "green";
-      yellowTimer = 0.65;
+      yellowTimer = 0.55;
       App.audio.sfxClick();
     } else if (trafficLight === "green") {
       trafficLight = "yellow";
       nextLightAfterYellow = "red";
-      yellowTimer = 0.55;
+      yellowTimer = 0.45;
       App.audio.sfxClick();
     }
     updateMallButtonsUI();
@@ -6951,13 +7056,13 @@ window.EddansStad = window.EddansStad || {};
   function updateParking(dt, cw, ch) {
     parkLayout.cw = cw;
     parkLayout.ch = ch;
-    parkLayout.lotTopY = Math.round(ch * 0.34);
+    parkLayout.lotTopY = Math.round(ch * 0.35);
     parkLayout.lotBotY = Math.round(ch * 0.52);
     parkLayout.roadY = Math.round(ch * 0.63);
-    parkLayout.stopLineX = Math.max(cw * 0.72, cw - 190);
+    parkLayout.stopLineX = Math.max(cw * 0.74, cw - 175);
 
     const slotCount = 6;
-    const lotW = Math.min(820, cw - 120);
+    const lotW = Math.min(820, cw - 110);
     const startX = (cw - lotW) / 2;
     const slotW = lotW / slotCount;
     parkLayout.slotXs = [];
@@ -6965,19 +7070,43 @@ window.EddansStad = window.EddansStad || {};
       parkLayout.slotXs.push(startX + slotW * (i + 0.5));
     }
 
+    // Byggnader längs övre kanten: Shoppingcentret till vänster/mitten + Biltvätten bredvid till höger!
+    const topMargin = Math.max(68, parkLayout.lotTopY - 144);
+    const buildH = parkLayout.lotTopY - topMargin;
+    const washW = Math.min(255, Math.max(190, cw * 0.23));
+    const totalTopW = Math.min(900, cw - 48);
+    const leftEdge = (cw - totalTopW) / 2;
+    parkLayout.washBox = {
+      x: leftEdge + totalTopW - washW,
+      y: topMargin + 6,
+      w: washW,
+      h: buildH - 6
+    };
+    const mallW = totalTopW - washW - 18;
+    parkLayout.mallBox = {
+      x: leftEdge,
+      y: topMargin,
+      w: mallW,
+      h: buildH
+    };
+    parkLayout.mallDoorBox = {
+      x: leftEdge + mallW / 2 - 46,
+      y: topMargin + 40,
+      w: 92,
+      h: Math.max(40, buildH - 40)
+    };
+
     if (mallPickup) mallPickup.bob += dt * 3.2;
 
-    // Trafikljus gult -> grönt/rött
+    // Trafikljus
     if (trafficLight === "yellow") {
       yellowTimer -= dt;
       if (yellowTimer <= 0) {
         trafficLight = nextLightAfterYellow;
         if (trafficLight === "green") {
-          // Släpp iväg hela bilkön ut mot höger skärmkant i en fin lång rad!
           for (let i = 0; i < queueCars.length; i++) {
             const c = queueCars[i];
-            c.speed = 200;
-            c.delay = i * 0.22;
+            c.delay = i * 0.2;
             exitingCars.push(c);
           }
           queueCars = [];
@@ -6987,47 +7116,119 @@ window.EddansStad = window.EddansStad || {};
       }
     }
 
-    // Beräkna prydliga målpositioner i kön (främsta bilen vid stopplinjen, sen exakt jämnt mellanrum!)
+    // Bilkö längs körbanan
     const spacing = Math.min(96, Math.max(76, (parkLayout.stopLineX - 80) / Math.max(5, queueCars.length)));
     for (let i = 0; i < queueCars.length; i++) {
       const c = queueCars[i];
+      if (dragState && dragState.car === c) continue;
       c.targetX = parkLayout.stopLineX - 48 - i * spacing;
-      c.y += (parkLayout.roadY - c.y) * Math.min(1, dt * 6);
+      c.y += (parkLayout.roadY - c.y) * Math.min(1, dt * 7);
       const dx = c.targetX - c.x;
       if (Math.abs(dx) > 1) {
-        const step = Math.sign(dx) * Math.min(Math.abs(dx), 230 * dt);
-        c.x += step;
+        c.x += Math.sign(dx) * Math.min(Math.abs(dx), 260 * dt);
       }
       if (c.bounce > 0) c.bounce = Math.max(0, c.bounce - dt * 3.2);
     }
 
-    // Bilar i P-rutorna glider mjukt in på sin ruta
+    // Parkerade bilar i P-rutorna
     for (let i = 0; i < parkedCars.length; i++) {
       const c = parkedCars[i];
       if (!c) continue;
-      c.targetX = parkLayout.slotXs[i];
-      c.targetY = parkLayout.lotTopY + 62;
-      c.x += (c.targetX - c.x) * Math.min(1, dt * 5.5);
-      c.y += (c.targetY - c.y) * Math.min(1, dt * 5.5);
+      if (dragState && dragState.car === c) continue;
+      const tx = parkLayout.slotXs[i];
+      const ty = parkLayout.lotTopY + 62;
+      c.x += (tx - c.x) * Math.min(1, dt * 6.5);
+      c.y += (ty - c.y) * Math.min(1, dt * 6.5);
       if (c.bounce > 0) c.bounce = Math.max(0, c.bounce - dt * 3.2);
     }
 
-    // Bilar som fått grönt ljus rullar ut hela vägen förbi höger skärmkant!
+    // Bilar som fått grönt ljus rullar ut förbi höger skärmkant
     for (let i = exitingCars.length - 1; i >= 0; i--) {
       const c = exitingCars[i];
       if (c.delay > 0) {
         c.delay -= dt;
         continue;
       }
-      c.x += 250 * dt;
-      if (c.x > cw + 120) {
-        exitingCars.splice(i, 1);
-      }
+      c.x += 260 * dt;
+      if (c.x > cw + 120) exitingCars.splice(i, 1);
     }
-    // När alla lämnat och grönt lyser -> slå mjukt tillbaka till rött så nästa bilar kan rada upp sig igen!
     if (trafficLight === "green" && exitingCars.length === 0 && queueCars.length === 0) {
       trafficLight = "red";
       updateMallButtonsUI();
+    }
+
+    // Integrerad Biltvätt på plats!
+    if (washCar) {
+      const wb = parkLayout.washBox;
+      const targetWX = wb.x + wb.w / 2;
+      const targetWY = wb.y + wb.h - 24;
+      washCar.x += (targetWX - washCar.x) * Math.min(1, dt * 6);
+      washCar.y += (targetWY - washCar.y) * Math.min(1, dt * 6);
+      if (Math.hypot(targetWX - washCar.x, targetWY - washCar.y) < 4) {
+        washCar.state = "ready";
+      }
+
+      if (washEffect.timer > 0) {
+        washEffect.timer -= dt;
+        if (washEffect.type === "foam") {
+          washCar.foam = Math.min(1, washCar.foam + dt * 0.9);
+          if (Math.random() < 0.5) {
+            washBubbles.push({
+              x: targetWX + (Math.random() - 0.5) * 90,
+              y: wb.y + 38,
+              vy: 60 + Math.random() * 35,
+              r: 5 + Math.random() * 6,
+              kind: "bubble",
+              life: 0.95
+            });
+          }
+        } else if (washEffect.type === "brush") {
+          washCar.dirt = Math.max(0, washCar.dirt - dt * 0.95);
+          washCar.foam = Math.min(1, washCar.foam + dt * 0.2);
+        } else if (washEffect.type === "rinse") {
+          washCar.foam = Math.max(0, washCar.foam - dt * 1.0);
+          washCar.dirt = Math.max(0, washCar.dirt - dt * 0.5);
+          if (Math.random() < 0.65) {
+            washBubbles.push({
+              x: targetWX + (Math.random() - 0.5) * 95,
+              y: wb.y + 36,
+              vy: 165 + Math.random() * 60,
+              r: 3.5,
+              kind: "water",
+              life: 0.6
+            });
+          }
+        } else if (washEffect.type === "dry") {
+          washCar.foam = Math.max(0, washCar.foam - dt * 1.2);
+          washCar.dirt = Math.max(0, washCar.dirt - dt * 0.6);
+          if (washEffect.timer <= 0.08 && !washCar.sparkle) {
+            washCar.dirt = 0;
+            washCar.foam = 0;
+            washCar.sparkle = true;
+            washesDone += 1;
+            spawnParticles(targetWX, targetWY - 24, ["✨", "⭐", "🫧", "💛"], 16);
+            App.audio.sfxHeart();
+            if (washesDone === 1 && !App.state.collection.includes("mall_bubble")) {
+              grantCollectible("mall_bubble", targetWX, targetWY - 20);
+            } else {
+              App.audio.speak("mall_carwash_done");
+            }
+            setTimeout(() => {
+              if (washCar && washCar.sparkle) {
+                releaseWashCarToQueue();
+              }
+            }, 1350);
+          }
+        }
+        if (washEffect.timer <= 0) washEffect.type = null;
+      }
+    }
+
+    for (let i = washBubbles.length - 1; i >= 0; i--) {
+      const b = washBubbles[i];
+      b.y += b.vy * dt;
+      b.life -= dt;
+      if (b.life <= 0) washBubbles.splice(i, 1);
     }
   }
 
@@ -7042,52 +7243,152 @@ window.EddansStad = window.EddansStad || {};
     // Sol
     ctx.fillStyle = "#fde047";
     ctx.beginPath();
-    ctx.arc(cw * 0.88, ch * 0.11, 30, 0, Math.PI * 2);
+    ctx.arc(cw * 0.92, ch * 0.1, 26, 0, Math.PI * 2);
     ctx.fill();
 
-    // Shoppingcentrets snygga byggnad i bakgrunden!
-    const mallW = Math.min(760, cw - 80);
-    const mallX = (cw - mallW) / 2;
-    const mallY = Math.max(70, parkLayout.lotTopY - 138);
-    const mallH = parkLayout.lotTopY - mallY;
-
+    // 1) Shoppingcentrets byggnad till vänster/mitten
+    const mb = parkLayout.mallBox;
     ctx.fillStyle = "#fff7ed";
     ctx.strokeStyle = "#f97316";
     ctx.lineWidth = 5;
-    roundRect(ctx, mallX, mallY, mallW, mallH + 10, 18);
+    roundRect(ctx, mb.x, mb.y, mb.w, mb.h + 10, 18);
     ctx.fill();
     ctx.stroke();
 
-    // Takband & skylt
     ctx.fillStyle = "#f97316";
-    roundRect(ctx, mallX - 6, mallY - 6, mallW + 12, 36, 14);
+    roundRect(ctx, mb.x - 5, mb.y - 5, mb.w + 10, 34, 14);
     ctx.fill();
     ctx.fillStyle = "#ffffff";
-    ctx.font = "900 20px Segoe UI, sans-serif";
+    ctx.font = "900 18px Segoe UI, sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText("🏬 EDDANS SHOPPINGCENTRUM", cw / 2, mallY + 19);
+    ctx.fillText("🏬 EDDANS SHOPPINGCENTRUM", mb.x + mb.w / 2, mb.y + 18);
 
-    // Stora butiksfönster + skjutdörr i mitten
-    const winY = mallY + 42;
-    const winH = Math.max(40, mallH - 52);
+    // Butiksfönster + klickbar entré (tar en in till Hiss/Kassa!)
+    const winY = mb.y + 38;
+    const winH = Math.max(36, mb.h - 46);
     ctx.fillStyle = "#bae6fd";
-    roundRect(ctx, mallX + 26, winY, mallW * 0.28, winH, 8);
+    roundRect(ctx, mb.x + 20, winY, mb.w * 0.28, winH, 8);
     ctx.fill();
-    roundRect(ctx, mallX + mallW - 26 - mallW * 0.28, winY, mallW * 0.28, winH, 8);
+    roundRect(ctx, mb.x + mb.w - 20 - mb.w * 0.28, winY, mb.w * 0.28, winH, 8);
     ctx.fill();
-    // Entrédörr i mitten
+    const db = parkLayout.mallDoorBox;
     ctx.fillStyle = "#38bdf8";
     ctx.strokeStyle = "#0369a1";
     ctx.lineWidth = 3;
-    roundRect(ctx, cw / 2 - 48, winY, 96, winH + 10, 8);
+    roundRect(ctx, db.x, db.y, db.w, db.h + 8, 8);
     ctx.fill();
     ctx.stroke();
     ctx.beginPath();
-    ctx.moveTo(cw / 2, winY);
-    ctx.lineTo(cw / 2, winY + winH + 10);
+    ctx.moveTo(db.x + db.w / 2, db.y);
+    ctx.lineTo(db.x + db.w / 2, db.y + db.h + 8);
+    ctx.stroke();
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "900 11px Segoe UI, sans-serif";
+    ctx.fillText("ENTRÉ", db.x + db.w / 2, db.y + 18);
+
+    // 2) INTEGRERAD BILTVÄTT direkt bredvid Shoppingcentret!
+    const wb = parkLayout.washBox;
+    ctx.fillStyle = washCar ? "#e0f2fe" : "#f0f9ff";
+    ctx.strokeStyle = "#0284c7";
+    ctx.lineWidth = 5;
+    roundRect(ctx, wb.x, wb.y, wb.w, wb.h + 10, 18);
+    ctx.fill();
     ctx.stroke();
 
-    // Trottoar + stora parkeringsytan + infartsväg ända ut till kanterna
+    // Takband på Biltvätten
+    ctx.fillStyle = "#0284c7";
+    roundRect(ctx, wb.x - 4, wb.y - 4, wb.w + 8, 32, 13);
+    ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "900 16px Segoe UI, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("🫧 BILTVÄTT", wb.x + wb.w / 2, wb.y + 18);
+
+    // Tvätthallens öppning & munstycken i taket
+    ctx.fillStyle = "#cbd5e1";
+    roundRect(ctx, wb.x + 14, wb.y + 34, wb.w - 28, wb.h - 32, 10);
+    ctx.fill();
+    ctx.fillStyle = "#facc15";
+    roundRect(ctx, wb.x + 42, wb.y + 34, wb.w - 84, 11, 4);
+    ctx.fill();
+
+    // Ledig-skylt om ingen bil är i tvätten (visar att man kan dra eller klicka hit en bil!)
+    if (!washCar) {
+      ctx.fillStyle = "#0369a1";
+      ctx.font = "900 13px Segoe UI, sans-serif";
+      ctx.fillText("DRA BIL HIT", wb.x + wb.w / 2, wb.y + wb.h * 0.56);
+      ctx.font = "800 12px Segoe UI, sans-serif";
+      ctx.fillStyle = "#475569";
+      ctx.fillText("ELLER KLICKA!", wb.x + wb.w / 2, wb.y + wb.h * 0.72);
+    } else {
+      // Bilen inuti Biltvätten!
+      drawVehicleSide(ctx, washCar.spec, washCar.x, washCar.y, 1.05, {
+        dirt: washCar.dirt,
+        foam: washCar.foam,
+        sparkle: washCar.sparkle
+      });
+
+      // Snurrande tvättborstar inne i biltvätten!
+      if (washEffect.type === "brush") {
+        const sway = Math.sin(time * 10) * 34;
+        [-36, 36].forEach((off, idx) => {
+          const bx = wb.x + wb.w / 2 + off + sway * 0.45;
+          const by = wb.y + wb.h - 46;
+          ctx.save();
+          ctx.translate(bx, by);
+          ctx.fillStyle = idx === 0 ? "#38bdf8" : "#facc15";
+          roundRect(ctx, -14, -36, 28, 66, 12);
+          ctx.fill();
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 2.5;
+          for (let r = -26; r <= 24; r += 10) {
+            const shift = Math.sin(time * 18 + r) * 5;
+            ctx.beginPath();
+            ctx.moveTo(-12 + shift, r);
+            ctx.lineTo(12 + shift, r);
+            ctx.stroke();
+          }
+          ctx.restore();
+        });
+      }
+
+      // Vindstreck vid TORKA!
+      if (washEffect.type === "dry") {
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.9)";
+        ctx.lineWidth = 3.5;
+        ctx.lineCap = "round";
+        for (let i = 0; i < 4; i++) {
+          const wy = wb.y + 48 + ((time * 180 + i * 24) % 72);
+          const wx = wb.x + wb.w / 2 - 42 + i * 28;
+          ctx.beginPath();
+          ctx.moveTo(wx, wy);
+          ctx.lineTo(wx, wy + 14);
+          ctx.stroke();
+        }
+      }
+    }
+
+    // Bubblor och vattenstrålar i biltvätten
+    for (const b of washBubbles) {
+      if (b.kind === "water") {
+        ctx.strokeStyle = "#38bdf8";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(b.x, b.y);
+        ctx.lineTo(b.x, b.y + 13);
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
+        ctx.strokeStyle = "#7dd3fc";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+
+    // 3) Trottoar & Parkeringsyta
     ctx.fillStyle = "#cbd5e1";
     ctx.fillRect(0, parkLayout.lotTopY, cw, 16);
     ctx.fillStyle = "#64748b";
@@ -7095,7 +7396,7 @@ window.EddansStad = window.EddansStad || {};
 
     // 6 tydliga vita parkeringsrutor!
     const slotCount = 6;
-    const lotW = Math.min(820, cw - 120);
+    const lotW = Math.min(820, cw - 110);
     const startX = (cw - lotW) / 2;
     const slotW = lotW / slotCount;
     ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
@@ -7107,14 +7408,14 @@ window.EddansStad = window.EddansStad || {};
       ctx.lineTo(lx, parkLayout.lotBotY);
       ctx.stroke();
     }
-    ctx.fillStyle = "rgba(255,255,255,0.4)";
-    ctx.font = "900 18px Segoe UI, sans-serif";
+    ctx.fillStyle = "rgba(255,255,255,0.42)";
+    ctx.font = "900 17px Segoe UI, sans-serif";
     ctx.textAlign = "center";
     for (let i = 0; i < slotCount; i++) {
       ctx.fillText("P" + (i + 1), parkLayout.slotXs[i], parkLayout.lotBotY - 12);
     }
 
-    // Körfält för den långa bilkön (från vänster skärmkant till höger skärmkant!)
+    // 4) Körfält för bilkön
     ctx.fillStyle = "#475569";
     ctx.fillRect(0, parkLayout.roadY - 46, cw, 96);
     ctx.strokeStyle = "#facc15";
@@ -7126,11 +7427,10 @@ window.EddansStad = window.EddansStad || {};
     ctx.lineTo(cw, parkLayout.roadY + 50);
     ctx.stroke();
 
-    // Vit stopplinje vid trafikljuset
+    // Stopplinje & Trafikljus
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(parkLayout.stopLineX, parkLayout.roadY - 42, 10, 88);
 
-    // Trafikljus vid utfarten (står prydligt på kanten ovanför körbanan!)
     const tlX = parkLayout.stopLineX + 42;
     const tlY = parkLayout.roadY - 142;
     ctx.fillStyle = "#334155";
@@ -7164,29 +7464,47 @@ window.EddansStad = window.EddansStad || {};
       }
     }
 
-    // Liten skylt som visar hur många bilar som står i kön
+    // Räknarskylt
     ctx.fillStyle = "rgba(15, 23, 42, 0.8)";
-    roundRect(ctx, 20, parkLayout.lotTopY + 26, 148, 36, 12);
+    roundRect(ctx, 18, parkLayout.lotTopY + 24, 146, 36, 12);
     ctx.fill();
     ctx.fillStyle = "#fde047";
     ctx.font = "900 15px Segoe UI, sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText("🚗 I KÖN: " + queueCars.length, 94, parkLayout.lotTopY + 49);
+    ctx.fillText("🚗 I KÖN: " + queueCars.length, 91, parkLayout.lotTopY + 47);
 
-    // Rita parkerade bilar i rutorna
+    // Rita parkerade bilar (utom ev. bil man just drar)
     for (const c of parkedCars) {
-      if (c) drawVehicleSide(ctx, c.spec, c.x, c.y, 0.82, { bounce: Math.sin(c.bounce * Math.PI) * 8 });
+      if (c && (!dragState || dragState.car !== c)) {
+        drawVehicleSide(ctx, c.spec, c.x, c.y, 0.82, {
+          bounce: Math.sin(c.bounce * Math.PI) * 8,
+          sparkle: c.sparkle
+        });
+      }
     }
 
-    // Rita bilkön & bilar som kör ut
+    // Rita bilkön & bilar som rullar ut
     for (const c of queueCars) {
-      drawVehicleSide(ctx, c.spec, c.x, c.y, 0.92, { bounce: Math.sin(c.bounce * Math.PI) * 9 });
+      if (!dragState || dragState.car !== c) {
+        drawVehicleSide(ctx, c.spec, c.x, c.y, 0.92, {
+          bounce: Math.sin(c.bounce * Math.PI) * 9,
+          sparkle: c.sparkle
+        });
+      }
     }
     for (const c of exitingCars) {
-      drawVehicleSide(ctx, c.spec, c.x, c.y, 0.92, {});
+      drawVehicleSide(ctx, c.spec, c.x, c.y, 0.92, { sparkle: c.sparkle });
     }
 
-    // Glittrande samlarsak på parkeringen
+    // Rita bilen man håller i och drar allra överst!
+    if (dragState && dragState.car) {
+      drawVehicleSide(ctx, dragState.car.spec, dragState.curX, dragState.curY, 0.98, {
+        lifted: true,
+        sparkle: dragState.car.sparkle
+      });
+    }
+
+    // Glittrande samlarsak
     if (mallPickup) {
       const px = cw * mallPickup.xFrac;
       const py = parkLayout.lotBotY + 14 + Math.sin(mallPickup.bob) * 4;
@@ -7210,236 +7528,7 @@ window.EddansStad = window.EddansStad || {};
   }
 
   // =========================================================================
-  // 2. BILTVÄTTEN (Skum -> Borstar -> Skölj -> Torka -> Skinande ren!)
-  // =========================================================================
-  let washVehicleIdx = 0;
-  let washCar = {
-    x: -140,
-    state: "entering", // entering | ready | exiting
-    dirt: 1.0,
-    foam: 0.0,
-    cleanSparkle: false
-  };
-  let washEffect = { type: null, timer: 0 }; // "foam" | "brush" | "rinse" | "dry"
-  let washBubbles = [];
-  let washesDone = 0;
-
-  function startNewWashCar() {
-    washVehicleIdx = (washVehicleIdx + 1) % VEHICLE_CATALOG.length;
-    washCar = {
-      x: -140,
-      state: "entering",
-      dirt: 1.0,
-      foam: 0.0,
-      cleanSparkle: false
-    };
-    washEffect = { type: null, timer: 0 };
-  }
-
-  function triggerWashStep(step) {
-    if (washCar.state !== "ready") return;
-    washEffect = { type: step, timer: 1.6 };
-    if (step === "foam") {
-      App.audio.sfxBubbles();
-    } else if (step === "brush") {
-      App.audio.sfxBubbles();
-    } else if (step === "rinse") {
-      App.audio.sfxWaterSpray();
-    } else if (step === "dry") {
-      App.audio.sfxWaterSpray();
-    }
-  }
-
-  function updateCarWash(dt, cw, ch) {
-    const centerX = cw * 0.5;
-    if (washCar.state === "entering") {
-      washCar.x += (centerX - washCar.x) * Math.min(1, dt * 4);
-      if (Math.abs(washCar.x - centerX) < 3) {
-        washCar.x = centerX;
-        washCar.state = "ready";
-      }
-    } else if (washCar.state === "exiting") {
-      washCar.x += 270 * dt;
-      if (washCar.x > cw + 160) {
-        startNewWashCar();
-      }
-    }
-
-    if (washEffect.timer > 0) {
-      washEffect.timer -= dt;
-      if (washEffect.type === "foam") {
-        washCar.foam = Math.min(1, washCar.foam + dt * 0.85);
-        if (Math.random() < 0.45) {
-          washBubbles.push({
-            x: centerX + (Math.random() - 0.5) * 150,
-            y: ch * 0.34,
-            vy: 85 + Math.random() * 45,
-            r: 6 + Math.random() * 8,
-            kind: "bubble",
-            life: 1.1
-          });
-        }
-      } else if (washEffect.type === "brush") {
-        washCar.dirt = Math.max(0, washCar.dirt - dt * 0.85);
-        washCar.foam = Math.min(1, washCar.foam + dt * 0.2);
-      } else if (washEffect.type === "rinse") {
-        washCar.foam = Math.max(0, washCar.foam - dt * 0.9);
-        washCar.dirt = Math.max(0, washCar.dirt - dt * 0.5);
-        if (Math.random() < 0.6) {
-          washBubbles.push({
-            x: centerX + (Math.random() - 0.5) * 160,
-            y: ch * 0.32,
-            vy: 230 + Math.random() * 80,
-            r: 4,
-            kind: "water",
-            life: 0.75
-          });
-        }
-      } else if (washEffect.type === "dry") {
-        washCar.foam = Math.max(0, washCar.foam - dt * 1.1);
-        washCar.dirt = Math.max(0, washCar.dirt - dt * 0.6);
-        if (washEffect.timer <= 0.08 && !washCar.cleanSparkle) {
-          washCar.dirt = 0;
-          washCar.foam = 0;
-          washCar.cleanSparkle = true;
-          washesDone += 1;
-          spawnParticles(centerX, ch * 0.52, ["✨", "⭐", "🫧", "💛"], 18);
-          App.audio.sfxHeart();
-          if (washesDone === 1 && !App.state.collection.includes("mall_bubble")) {
-            grantCollectible("mall_bubble", centerX, ch * 0.48);
-          } else {
-            App.audio.speak("mall_carwash_done");
-          }
-          setTimeout(() => {
-            if (subMode === "carwash" && washCar.cleanSparkle) {
-              washCar.state = "exiting";
-            }
-          }, 1500);
-        }
-      }
-      if (washEffect.timer <= 0) {
-        washEffect.type = null;
-      }
-    }
-
-    for (let i = washBubbles.length - 1; i >= 0; i--) {
-      const b = washBubbles[i];
-      b.y += b.vy * dt;
-      b.life -= dt;
-      if (b.life <= 0) washBubbles.splice(i, 1);
-    }
-  }
-
-  function renderCarWash(ctx, cw, ch, time) {
-    // Ren ljus hall med kakelvägg
-    const bg = ctx.createLinearGradient(0, 0, 0, ch);
-    bg.addColorStop(0, "#bae6fd");
-    bg.addColorStop(0.65, "#e0f2fe");
-    bg.addColorStop(1, "#94a3b8");
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, cw, ch);
-
-    const floorY = Math.round(ch * 0.64);
-    const archW = Math.min(460, cw - 80);
-    const archX = (cw - archW) / 2;
-    const archY = Math.round(ch * 0.22);
-
-    // Golv & tvättbana
-    ctx.fillStyle = "#64748b";
-    ctx.fillRect(0, floorY, cw, ch - floorY);
-    ctx.fillStyle = "#38bdf8";
-    ctx.fillRect(archX + 20, floorY + 10, archW - 40, 12);
-
-    // Biltvätt-portalen!
-    ctx.fillStyle = "#0284c7";
-    roundRect(ctx, archX, archY, archW, 44, 18);
-    ctx.fill();
-    ctx.fillStyle = "#0369a1";
-    ctx.fillRect(archX + 18, archY + 38, 28, floorY - archY - 38);
-    ctx.fillRect(archX + archW - 46, archY + 38, 28, floorY - archY - 38);
-
-    // Skylt
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "900 22px Segoe UI, sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText("🫧 BILTVÄTTEN", cw / 2, archY + 29);
-
-    // Torkfläkt / munstycken i taket
-    ctx.fillStyle = "#facc15";
-    roundRect(ctx, cw / 2 - 90, archY + 44, 180, 16, 6);
-    ctx.fill();
-
-    // Bilen inne i tvätten!
-    const spec = VEHICLE_CATALOG[washVehicleIdx];
-    drawVehicleSide(ctx, spec, washCar.x, floorY - 26, 1.85, {
-      dirt: washCar.dirt,
-      foam: washCar.foam,
-      sparkle: washCar.cleanSparkle
-    });
-
-    // Stora roterande tvättborstar (sänks ner när BORSTAR kör!)
-    if (washEffect.type === "brush") {
-      const sway = Math.sin(time * 9) * 65;
-      [-75, 75].forEach((off, idx) => {
-        const bx = cw / 2 + off + sway * 0.4;
-        const by = floorY - 68;
-        ctx.save();
-        ctx.translate(bx, by);
-        ctx.fillStyle = idx === 0 ? "#38bdf8" : "#facc15";
-        roundRect(ctx, -26, -64, 52, 118, 24);
-        ctx.fill();
-        // Mjuka snurrande borststrån
-        ctx.strokeStyle = "#ffffff";
-        ctx.lineWidth = 4;
-        for (let r = -50; r <= 44; r += 16) {
-          const shift = Math.sin(time * 18 + r) * 8;
-          ctx.beginPath();
-          ctx.moveTo(-24 + shift, r);
-          ctx.lineTo(24 + shift, r);
-          ctx.stroke();
-        }
-        ctx.restore();
-      });
-    }
-
-    // Mjuk vind-illustration vid TORKA!
-    if (washEffect.type === "dry") {
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
-      ctx.lineWidth = 5;
-      ctx.lineCap = "round";
-      for (let i = 0; i < 5; i++) {
-        const wy = archY + 75 + ((time * 240 + i * 38) % 140);
-        const wx = cw / 2 - 80 + i * 40;
-        ctx.beginPath();
-        ctx.moveTo(wx, wy);
-        ctx.lineTo(wx, wy + 22);
-        ctx.stroke();
-      }
-    }
-
-    // Bubblor och vattenstrålar
-    for (const b of washBubbles) {
-      if (b.kind === "water") {
-        ctx.strokeStyle = "#38bdf8";
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.moveTo(b.x, b.y);
-        ctx.lineTo(b.x, b.y + 18);
-        ctx.stroke();
-      } else {
-        ctx.fillStyle = "rgba(255, 255, 255, 0.88)";
-        ctx.strokeStyle = "#7dd3fc";
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-      }
-    }
-  }
-
-  // =========================================================================
-  // 3. HISSEN (Våning 1-4 med lysande knappar, glashiss & mjukt pling!)
+  // 2. HISSEN (Våning 1-4 med lysande knappar, glashiss & mjukt pling!)
   // =========================================================================
   const FLOORS = [
     { num: 1, label: "ENTRÉ & MAT",  icon: "🛍️", bg: "#fef3c7", accent: "#f59e0b", items: ["🍎", "🥐", "🥛"] },
@@ -7448,49 +7537,39 @@ window.EddansStad = window.EddansStad || {};
     { num: 4, label: "TAKTERRASS",   icon: "🌤️", bg: "#e0f2fe", accent: "#10b981", items: ["🌻", "🎈", "🦋"] }
   ];
 
-  let elevFloor = 1.0;        // 1.0 .. 4.0 (flyttal för mjuk färd!)
+  let elevFloor = 1.0;
   let elevTargetFloor = 1;
-  let elevDoorOpen = 1.0;     // 0 = stängd, 1 = öppen
-  let elevPhase = "open";     // open | closing | moving | opening
+  let elevDoorOpen = 1.0;
+  let elevPhase = "open";
   let elevTrips = 0;
   let elevBtnRects = [];
 
   function callElevatorTo(floorNum) {
     if (floorNum === elevTargetFloor && elevPhase === "open") {
-      // Redan på våningen -> plinga glatt!
       App.audio.sfxElevatorDing();
       return;
     }
     elevTargetFloor = floorNum;
     App.audio.sfxClick();
-    if (Math.abs(elevFloor - elevTargetFloor) < 0.02) {
-      elevPhase = "opening";
-    } else {
-      elevPhase = "closing";
-    }
+    if (Math.abs(elevFloor - elevTargetFloor) < 0.02) elevPhase = "opening";
+    else elevPhase = "closing";
   }
 
   function toggleElevatorDoors() {
     App.audio.sfxClick();
-    if (elevPhase === "open" || elevPhase === "opening") {
-      elevPhase = "closing_hold";
-    } else if (elevPhase === "closing_hold") {
-      elevPhase = "opening";
-    }
+    if (elevPhase === "open" || elevPhase === "opening") elevPhase = "closing_hold";
+    else if (elevPhase === "closing_hold") elevPhase = "opening";
   }
 
   function updateElevator(dt) {
     if (elevPhase === "closing") {
       elevDoorOpen = Math.max(0, elevDoorOpen - dt * 2.2);
-      if (elevDoorOpen <= 0) {
-        elevPhase = "moving";
-      }
+      if (elevDoorOpen <= 0) elevPhase = "moving";
     } else if (elevPhase === "closing_hold") {
       elevDoorOpen = Math.max(0, elevDoorOpen - dt * 2.2);
     } else if (elevPhase === "moving") {
       const diff = elevTargetFloor - elevFloor;
-      const step = Math.sign(diff) * Math.min(Math.abs(diff), dt * 0.95);
-      elevFloor += step;
+      elevFloor += Math.sign(diff) * Math.min(Math.abs(diff), dt * 0.95);
       if (Math.abs(elevTargetFloor - elevFloor) < 0.01) {
         elevFloor = elevTargetFloor;
         elevPhase = "opening";
@@ -7502,9 +7581,7 @@ window.EddansStad = window.EddansStad || {};
       }
     } else if (elevPhase === "opening") {
       elevDoorOpen = Math.min(1, elevDoorOpen + dt * 2.2);
-      if (elevDoorOpen >= 1) {
-        elevPhase = "open";
-      }
+      if (elevDoorOpen >= 1) elevPhase = "open";
     }
   }
 
@@ -7512,17 +7589,14 @@ window.EddansStad = window.EddansStad || {};
     const curIdx = Math.max(0, Math.min(3, Math.round(elevFloor) - 1));
     const floorInfo = FLOORS[curIdx];
 
-    // Våningens bakgrundsfärg
     ctx.fillStyle = floorInfo.bg;
     ctx.fillRect(0, 0, cw, ch);
 
-    // Våningens miljö till vänster om hissen!
     const shaftW = Math.min(260, cw * 0.28);
     const shaftX = cw * 0.44 - shaftW / 2;
     const shaftTop = Math.max(82, ch * 0.14);
     const shaftH = Math.min(410, ch * 0.62);
 
-    // Mysig väggdekor för nuvarande våning (vänster sida)
     const decoX = Math.max(24, shaftX - 240);
     if (shaftX > 160) {
       ctx.fillStyle = "#ffffff";
@@ -7543,8 +7617,6 @@ window.EddansStad = window.EddansStad || {};
       ctx.fillText(floorInfo.items.join(" "), boxCx, shaftTop + 180);
     }
 
-    // Hiss-schaktet (4 synliga våningsfack i genomskärning eller stor hissram!)
-    // Vi visar en stor, tydlig glashiss-ram med digital våningsdisplay ovanför!
     ctx.fillStyle = "#cbd5e1";
     ctx.strokeStyle = "#475569";
     ctx.lineWidth = 6;
@@ -7552,7 +7624,6 @@ window.EddansStad = window.EddansStad || {};
     ctx.fill();
     ctx.stroke();
 
-    // Digital display ovanför hissdörrarna (Våning + pil upp/ner!)
     const dispW = 140;
     const dispX = shaftX + shaftW / 2 - dispW / 2;
     const dispY = shaftTop + 6;
@@ -7565,13 +7636,11 @@ window.EddansStad = window.EddansStad || {};
     ctx.textAlign = "center";
     ctx.fillText(arrow + Math.round(elevFloor), dispX + dispW / 2, dispY + 32);
 
-    // Hisskorgens insida (bakom dörrarna)
     const cabX = shaftX + 12;
     const cabY = shaftTop + 62;
     const cabW = shaftW - 24;
     const cabH = shaftH - 76;
 
-    // Bakvägg i hisskorgen (rör sig lite vertikalt som illusion när hissen åker!)
     ctx.save();
     ctx.beginPath();
     ctx.rect(cabX, cabY, cabW, cabH);
@@ -7579,18 +7648,15 @@ window.EddansStad = window.EddansStad || {};
 
     ctx.fillStyle = "#fef9c3";
     ctx.fillRect(cabX, cabY, cabW, cabH);
-    // Spegel & ledstång i hissen
     ctx.fillStyle = "#e0f2fe";
     roundRect(ctx, cabX + 26, cabY + 20, cabW - 52, cabH * 0.46, 10);
     ctx.fill();
     ctx.fillStyle = "#94a3b8";
     ctx.fillRect(cabX + 12, cabY + cabH * 0.62, cabW - 24, 7);
 
-    // Eddan står inuti hissen!
     const vib = elevPhase === "moving" ? Math.sin(performance.now() * 0.025) * 2 : 0;
     App.drawPlayerCharacter(ctx, cabX + cabW / 2, cabY + cabH - 46 + vib, 1.35, App.state.player, 0);
 
-    // Hissdörrar som glider isär mjukt!
     const doorW = (cabW / 2) * (1 - elevDoorOpen * 0.92);
     ctx.fillStyle = "#94a3b8";
     ctx.fillRect(cabX, cabY, doorW, cabH);
@@ -7599,7 +7665,6 @@ window.EddansStad = window.EddansStad || {};
     ctx.lineWidth = 3;
     ctx.strokeRect(cabX, cabY, doorW, cabH);
     ctx.strokeRect(cabX + cabW - doorW, cabY, doorW, cabH);
-    // Smala glasfönster i dörrarna så man ser Eddan även när dörrarna är stängda!
     if (doorW > 26) {
       ctx.fillStyle = "rgba(224, 242, 254, 0.55)";
       roundRect(ctx, cabX + 10, cabY + 26, doorW - 20, cabH * 0.5, 6);
@@ -7609,7 +7674,6 @@ window.EddansStad = window.EddansStad || {};
     }
     ctx.restore();
 
-    // Stor, taktil HISS-KNAPPANEL till höger om hissen!
     const panX = shaftX + shaftW + 44;
     const panY = shaftTop + 34;
     const panW = 114;
@@ -7623,7 +7687,7 @@ window.EddansStad = window.EddansStad || {};
 
     elevBtnRects = [];
     for (let i = 0; i < 4; i++) {
-      const fNum = 4 - i; // 4 överst, 1 nederst, precis som en riktig hiss!
+      const fNum = 4 - i;
       const bx = panX + panW / 2;
       const by = panY + 46 + i * 66;
       const isLit = elevTargetFloor === fNum;
@@ -7643,7 +7707,6 @@ window.EddansStad = window.EddansStad || {};
       elevBtnRects.push({ floor: fNum, x: bx, y: by, r: 28 });
     }
 
-    // Liten våningstavla till höger om knappanelen (för extra tydlighet)
     const mapX = panX + panW + 24;
     if (cw - mapX > 155) {
       for (let i = 0; i < 4; i++) {
@@ -7665,7 +7728,7 @@ window.EddansStad = window.EddansStad || {};
   }
 
   // =========================================================================
-  // 4. KASSAN / SJÄLVSCANNING (Rullband, scanner-stråle, display & kvitto!)
+  // 3. KASSAN / SJÄLVSCANNING
   // =========================================================================
   const SHOP_ITEMS = [
     { id: "apple",  icon: "🍎", label: "ÄPPLE",  price: 5 },
@@ -7678,12 +7741,12 @@ window.EddansStad = window.EddansStad || {};
     { id: "gift",   icon: "🎁", label: "PAKET",  price: 20 }
   ];
 
-  let beltItems = [];         // Varor som åker på rullbandet just nu
-  let bagItems = [];          // Skannade varor i påsen
+  let beltItems = [];
+  let bagItems = [];
   let checkoutTotal = 0;
   let lastScannedText = "BLIPPA EN VARA!";
   let scanFlash = 0;
-  let receiptAnim = 0;        // 0 = inget kvitto, >0 = kvittot rullar ut!
+  let receiptAnim = 0;
   let receiptSnapshot = [];
   let receiptTotal = 0;
   let beltOffset = 0;
@@ -7692,11 +7755,7 @@ window.EddansStad = window.EddansStad || {};
 
   function addShopItem(item) {
     if (beltItems.length >= 4) return;
-    beltItems.push({
-      item: item,
-      progress: 0, // 0 -> 1 längs rullbandet (0.55 = passerar scannern!)
-      scanned: false
-    });
+    beltItems.push({ item: item, progress: 0, scanned: false });
     App.audio.sfxClick();
   }
 
@@ -7712,22 +7771,18 @@ window.EddansStad = window.EddansStad || {};
     checkoutTotal = 0;
     lastScannedText = "TACK! KVITTO KLART!";
     App.audio.sfxCashRegister();
-    spawnParticles(window.innerWidth * 0.62, window.innerHeight * 0.34, ["🧾", "⭐", "✨", "💛"], 16);
+    spawnParticles(window.innerWidth * 0.5, window.innerHeight * 0.34, ["🧾", "⭐", "✨", "💛"], 16);
     if (!App.state.collection.includes("mall_receipt")) {
-      grantCollectible("mall_receipt", window.innerWidth * 0.62, window.innerHeight * 0.34);
+      grantCollectible("mall_receipt", window.innerWidth * 0.5, window.innerHeight * 0.34);
     } else {
       App.audio.speak("mall_receipt");
     }
   }
 
   function updateCheckout(dt) {
-    if (beltItems.length > 0) {
-      beltOffset = (beltOffset + dt * 110) % 28;
-    }
+    if (beltItems.length > 0) beltOffset = (beltOffset + dt * 110) % 28;
     if (scanFlash > 0) scanFlash = Math.max(0, scanFlash - dt * 3.5);
-    if (receiptAnim > 0 && receiptAnim < 1) {
-      receiptAnim = Math.min(1, receiptAnim + dt * 2.2);
-    }
+    if (receiptAnim > 0 && receiptAnim < 1) receiptAnim = Math.min(1, receiptAnim + dt * 2.2);
 
     for (let i = beltItems.length - 1; i >= 0; i--) {
       const bi = beltItems[i];
@@ -7747,11 +7802,9 @@ window.EddansStad = window.EddansStad || {};
   }
 
   function renderCheckout(ctx, cw, ch) {
-    // Varm mysig butiksbakgrund
     ctx.fillStyle = "#fef9c3";
     ctx.fillRect(0, 0, cw, ch);
 
-    // Övre hylla med 8 stora, klickbara varor!
     const shelfW = Math.min(780, cw - 48);
     const shelfX = (cw - shelfW) / 2;
     const shelfY = Math.max(76, ch * 0.12);
@@ -7792,19 +7845,16 @@ window.EddansStad = window.EddansStad || {};
       shelfBtnRects.push({ item: it, x: bx, y: by, w: bw, h: bh });
     }
 
-    // Kassadisk + Rullband centrerat snyggt för alla skärmbredder!
     const totalDeskW = Math.min(760, cw - 60);
     const deskX = (cw - totalDeskW) / 2;
     const deskY = Math.round(ch * 0.57);
     const beltX = deskX + 20;
     const beltW = Math.max(260, totalDeskW - 210);
 
-    // Kassadisk
     ctx.fillStyle = "#0ea5e9";
     roundRect(ctx, deskX, deskY, totalDeskW, ch - deskY + 20, 24);
     ctx.fill();
 
-    // Rullband (rör sig när varor åker!)
     ctx.fillStyle = "#1e293b";
     roundRect(ctx, beltX, deskY + 18, beltW, 44, 14);
     ctx.fill();
@@ -7817,7 +7867,6 @@ window.EddansStad = window.EddansStad || {};
       ctx.stroke();
     }
 
-    // Scanner-glas + röd/grön stråle!
     const scanX = beltX + beltW * 0.55;
     ctx.fillStyle = scanFlash > 0.1 ? "#22c55e" : "#ef4444";
     roundRect(ctx, scanX - 24, deskY + 24, 48, 32, 6);
@@ -7836,16 +7885,13 @@ window.EddansStad = window.EddansStad || {};
       ctx.restore();
     }
 
-    // Varor som åker på rullbandet!
     ctx.font = "46px sans-serif";
     ctx.textAlign = "center";
     for (const bi of beltItems) {
       const ix = beltX + 26 + bi.progress * (beltW - 30);
-      const iy = deskY + 14;
-      ctx.fillText(bi.item.icon, ix, iy);
+      ctx.fillText(bi.item.icon, ix, deskY + 14);
     }
 
-    // Kassaapparat & digital skärm centrerad ovanför rullbandet!
     const regX = beltX + beltW * 0.55 - 105;
     const regY = deskY - 148;
     ctx.fillStyle = "#334155";
@@ -7859,12 +7905,10 @@ window.EddansStad = window.EddansStad || {};
     ctx.font = "900 13px Segoe UI, sans-serif";
     ctx.textAlign = "center";
     ctx.fillText(lastScannedText, regX + 105, regY + 38);
-
     ctx.fillStyle = "#4ade80";
     ctx.font = "900 28px Segoe UI, sans-serif";
     ctx.fillText("SUMMA: " + checkoutTotal + " KR", regX + 105, regY + 72);
 
-    // Grön KVITTO-knapp direkt på kassaapparaten!
     const rbx = regX + 24;
     const rby = regY + 92;
     const rbw = 162;
@@ -7877,7 +7921,6 @@ window.EddansStad = window.EddansStad || {};
     ctx.fillText("🧾 SKRIV KVITTO", rbx + rbw / 2, rby + 20);
     receiptBtnRect = { x: rbx, y: rby, w: rbw, h: rbh };
 
-    // Papperspåse längst till höger på kassadisken!
     const bagX = beltX + beltW + 28;
     const bagY = deskY - 22;
     ctx.fillStyle = "#d97706";
@@ -7889,7 +7932,6 @@ window.EddansStad = window.EddansStad || {};
     ctx.arc(bagX + 66, bagY, 24, Math.PI, 0);
     ctx.stroke();
 
-    // Visa varorna som sticker upp ur påsen!
     ctx.font = "28px sans-serif";
     bagItems.slice(-6).forEach((it, idx) => {
       ctx.fillText(it.icon, bagX + 28 + (idx % 3) * 36, bagY + 4 + Math.floor(idx / 3) * -22);
@@ -7898,7 +7940,6 @@ window.EddansStad = window.EddansStad || {};
     ctx.font = "900 15px Segoe UI, sans-serif";
     ctx.fillText("PÅSE: " + bagItems.length, bagX + 66, bagY + 66);
 
-    // Papperskvitto som rullar ut snyggt till vänster om kassaapparaten (krockar aldrig med påsen!)
     if (receiptAnim > 0) {
       const recW = 136;
       const recH = Math.round(126 * receiptAnim);
@@ -7916,8 +7957,7 @@ window.EddansStad = window.EddansStad || {};
         ctx.textAlign = "center";
         ctx.fillText("KVITTO", recX + recW / 2, recY + 20);
         ctx.font = "20px sans-serif";
-        const iconsRow = receiptSnapshot.slice(0, 5).map((x) => x.icon).join(" ");
-        ctx.fillText(iconsRow, recX + recW / 2, recY + 50);
+        ctx.fillText(receiptSnapshot.slice(0, 5).map((x) => x.icon).join(" "), recX + recW / 2, recY + 50);
         ctx.fillStyle = "#047857";
         ctx.font = "900 18px Segoe UI, sans-serif";
         ctx.fillText(receiptTotal + " KR", recX + recW / 2, recY + 84);
@@ -7939,14 +7979,16 @@ window.EddansStad = window.EddansStad || {};
     const washBar = document.getElementById("mall-bar-carwash");
     const elevBar = document.getElementById("mall-bar-elevator");
     const checkBar = document.getElementById("mall-bar-checkout");
-    if (parkBar) parkBar.classList.toggle("hidden", subMode !== "parking");
-    if (washBar) washBar.classList.toggle("hidden", subMode !== "carwash");
+    const inWash = subMode === "parking" && washCar !== null;
+
+    if (parkBar) parkBar.classList.toggle("hidden", subMode !== "parking" || inWash);
+    if (washBar) washBar.classList.toggle("hidden", !inWash);
     if (elevBar) elevBar.classList.toggle("hidden", subMode !== "elevator");
     if (checkBar) checkBar.classList.toggle("hidden", subMode !== "checkout");
 
     const lightBtn = document.getElementById("btn-mall-light");
     if (lightBtn) {
-      lightBtn.textContent = trafficLight === "green" ? "🟢 GRÖNT!" : trafficLight === "yellow" ? "🟡 VÄNTA..." : "🔴 RÖTT (SLÄPP)";
+      lightBtn.textContent = trafficLight === "green" ? "🟢 GRÖNT!" : trafficLight === "yellow" ? "🟡 VÄNTA..." : "🚦 SLÄPP KÖN";
       lightBtn.classList.toggle("active", trafficLight === "green");
     }
   }
@@ -7955,21 +7997,21 @@ window.EddansStad = window.EddansStad || {};
     enter: function () {
       document.getElementById("mall-ui").classList.remove("hidden");
       subMode = "parking";
+      dragState = null;
       seedInitialQueue();
       updateMallButtonsUI();
       App.audio.speak("mall_intro");
     },
 
     leave: function () {
+      dragState = null;
       document.getElementById("mall-ui").classList.add("hidden");
     },
 
     setTab: function (tab) {
       App.audio.sfxClick();
+      dragState = null;
       subMode = tab;
-      if (tab === "carwash" && washCar.state === "exiting") {
-        startNewWashCar();
-      }
       updateMallButtonsUI();
     },
 
@@ -7977,25 +8019,33 @@ window.EddansStad = window.EddansStad || {};
       addCarToQueue(vehicleId, false);
     },
 
+    moveToQueue: function () {
+      moveParkedToQueue();
+    },
+
     sortQueue: function () {
-      sortQueueByColor();
+      sortAllByColor();
     },
 
     parkOne: function () {
       parkFrontCar();
     },
 
-    toggleLight: function () {
-      toggleTrafficLight();
+    startWash: function () {
+      sendCarToWash(null);
     },
 
     washStep: function (step) {
       triggerWashStep(step);
     },
 
-    nextWashCar: function () {
+    finishWashEarly: function () {
       App.audio.sfxClick();
-      startNewWashCar();
+      releaseWashCarToQueue();
+    },
+
+    toggleLight: function () {
+      toggleTrafficLight();
     },
 
     goFloor: function (num) {
@@ -8019,51 +8069,165 @@ window.EddansStad = window.EddansStad || {};
       lastScannedText = "BLIPPA EN VARA!";
     },
 
-    handleClick: function (sx, sy, cw) {
-      if (subMode === "parking") {
-        // 1. Samlarsak på parkeringen
-        if (mallPickup) {
-          const px = cw * mallPickup.xFrac;
-          const py = parkLayout.lotBotY + 14;
-          if (Math.hypot(sx - px, sy - py) < 40) {
-            const p = mallPickup;
-            mallPickup = null;
-            grantCollectible(p.id, px, py);
-            return;
-          }
+    handlePointerDown: function (sx, sy, cw) {
+      if (subMode !== "parking") {
+        this.handleClick(sx, sy, cw);
+        return;
+      }
+
+      // 1. Samlarsak på parkeringen
+      if (mallPickup) {
+        const px = cw * mallPickup.xFrac;
+        const py = parkLayout.lotBotY + 14;
+        if (Math.hypot(sx - px, sy - py) < 40) {
+          const p = mallPickup;
+          mallPickup = null;
+          grantCollectible(p.id, px, py);
+          return;
         }
-        // 2. Trafikljuset
+      }
+
+      // 2. Ta tag i en parkerad bil (för att dra eller klicka ut i kön!)
+      for (let i = 0; i < parkedCars.length; i++) {
+        const c = parkedCars[i];
+        if (c && Math.abs(sx - c.x) < 42 && Math.abs(sy - c.y) < 34) {
+          dragState = { car: c, source: "parked", index: i, startX: sx, startY: sy, curX: sx, curY: sy, moved: false };
+          return;
+        }
+      }
+
+      // 3. Ta tag i en bil i kön (för att dra till P-ruta/Biltvätt eller klicka för att tuta!)
+      for (let i = 0; i < queueCars.length; i++) {
+        const c = queueCars[i];
+        if (Math.abs(sx - c.x) < 44 && Math.abs(sy - c.y) < 34) {
+          dragState = { car: c, source: "queue", index: i, startX: sx, startY: sy, curX: sx, curY: sy, moved: false };
+          return;
+        }
+      }
+
+      // 4. Annars vanliga klick (Biltvätt, Trafikljus, tom P-ruta, Entré!)
+      this.handleClick(sx, sy, cw);
+    },
+
+    handlePointerMove: function (sx, sy) {
+      if (!dragState) return;
+      dragState.curX = sx;
+      dragState.curY = sy;
+      if (Math.hypot(sx - dragState.startX, sy - dragState.startY) > 10) {
+        dragState.moved = true;
+      }
+    },
+
+    handlePointerUp: function (sx, sy) {
+      if (!dragState) return;
+      const d = dragState;
+      dragState = null;
+
+      if (!d.moved) {
+        // Snabbt klick (ej drag!)
+        if (d.source === "parked") {
+          // Klick på parkerad bil -> rulla ut i bilkön!
+          if (queueCars.length < 9) {
+            parkedCars[d.index] = null;
+            queueCars.push(d.car);
+            App.audio.sfxCarHorn(d.car.spec.horn);
+          } else {
+            d.car.bounce = 1.0;
+            App.audio.sfxCarHorn(d.car.spec.horn);
+          }
+        } else {
+          // Klick på bil i kön -> tuta glatt!
+          d.car.bounce = 1.0;
+          App.audio.sfxCarHorn(d.car.spec.horn);
+          spawnParticles(d.car.x, d.car.y - 26, ["🎵", "⭐"], 6);
+        }
+        return;
+      }
+
+      // Släppte efter drag! Kolla var bilen landade:
+      const wb = parkLayout.washBox;
+      // A) Släppt på Biltvätten!
+      if (sx >= wb.x - 20 && sx <= wb.x + wb.w + 20 && sy >= wb.y - 20 && sy <= wb.y + wb.h + 25) {
+        if (d.source === "parked") parkedCars[d.index] = null;
+        else queueCars.splice(d.index, 1);
+        d.car.x = sx;
+        d.car.y = sy;
+        sendCarToWash(d.car);
+        return;
+      }
+
+      // B) Släppt över P-rutorna!
+      if (sy >= parkLayout.lotTopY - 10 && sy <= parkLayout.lotBotY + 25) {
+        let bestSlot = -1;
+        let bestDist = 75;
+        for (let i = 0; i < parkLayout.slotXs.length; i++) {
+          const dist = Math.abs(sx - parkLayout.slotXs[i]);
+          if (dist < bestDist) { bestDist = dist; bestSlot = i; }
+        }
+        if (bestSlot !== -1) {
+          d.car.x = sx;
+          d.car.y = sy;
+          const existing = parkedCars[bestSlot];
+          if (d.source === "parked") {
+            parkedCars[d.index] = existing;
+            parkedCars[bestSlot] = d.car;
+          } else {
+            queueCars.splice(d.index, 1);
+            parkedCars[bestSlot] = d.car;
+            if (existing) queueCars.push(existing);
+          }
+          App.audio.sfxClick();
+          spawnParticles(parkLayout.slotXs[bestSlot], parkLayout.lotTopY + 50, ["🅿️", "✨"], 6);
+          return;
+        }
+      }
+
+      // C) Släppt på körbanan (bilkön)!
+      if (sy > parkLayout.lotBotY + 15) {
+        d.car.x = sx;
+        d.car.y = sy;
+        if (d.source === "parked") {
+          if (queueCars.length < 9) {
+            parkedCars[d.index] = null;
+            queueCars.push(d.car);
+            App.audio.sfxCarHorn(d.car.spec.horn);
+          }
+        } else {
+          // Byt plats i bilkön baserat på var man släppte den i X-led!
+          queueCars.splice(d.index, 1);
+          let insertAt = queueCars.length;
+          for (let i = 0; i < queueCars.length; i++) {
+            if (sx > queueCars[i].x) { insertAt = i; break; }
+          }
+          queueCars.splice(insertAt, 0, d.car);
+          App.audio.sfxClick();
+        }
+      }
+    },
+
+    handleClick: function (sx, sy) {
+      if (subMode === "parking") {
+        // Klick på Biltvätten -> skicka in en bil direkt (eller skumma om den redan står där!)
+        const wb = parkLayout.washBox;
+        if (sx >= wb.x && sx <= wb.x + wb.w && sy >= wb.y && sy <= wb.y + wb.h + 10) {
+          if (!washCar) sendCarToWash(null);
+          else triggerWashStep("foam");
+          return;
+        }
+        // Klick på Shoppingcentrets entré -> gå in till Hissen!
+        const db = parkLayout.mallDoorBox;
+        if (sx >= db.x && sx <= db.x + db.w && sy >= db.y && sy <= db.y + db.h + 10) {
+          this.setTab("elevator");
+          return;
+        }
+        // Klick på Trafikljuset
         const tlX = parkLayout.stopLineX + 42;
-        const tlY = parkLayout.roadY - 82;
+        const tlY = parkLayout.roadY - 96;
         if (Math.hypot(sx - tlX, sy - tlY) < 55) {
           toggleTrafficLight();
           return;
         }
-        // 3. Klick på en bil i kön -> tuta glatt!
-        for (const c of queueCars) {
-          if (Math.abs(sx - c.x) < 44 && Math.abs(sy - c.y) < 34) {
-            c.bounce = 1.0;
-            App.audio.sfxCarHorn(c.spec.horn);
-            spawnParticles(c.x, c.y - 26, ["🎵", "⭐"], 6);
-            return;
-          }
-        }
-        // 4. Klick på en parkerad bil -> kör tillbaka in i kön (eller tuta!)
-        for (let i = 0; i < parkedCars.length; i++) {
-          const c = parkedCars[i];
-          if (c && Math.abs(sx - c.x) < 42 && Math.abs(sy - c.y) < 34) {
-            if (queueCars.length < 9) {
-              parkedCars[i] = null;
-              queueCars.push(c);
-              App.audio.sfxCarHorn(c.spec.horn);
-            } else {
-              c.bounce = 1.0;
-              App.audio.sfxCarHorn(c.spec.horn);
-            }
-            return;
-          }
-        }
-        // 5. Klick på en tom P-ruta -> parkera främsta bilen just där!
+        // Klick på en tom P-ruta -> parkera främsta bilen där!
         if (sy >= parkLayout.lotTopY + 16 && sy <= parkLayout.lotBotY + 10) {
           for (let i = 0; i < parkLayout.slotXs.length; i++) {
             if (Math.abs(sx - parkLayout.slotXs[i]) < 52 && parkedCars[i] === null) {
@@ -8095,7 +8259,6 @@ window.EddansStad = window.EddansStad || {};
 
     update: function (dt, cw, ch) {
       if (subMode === "parking") updateParking(dt, cw, ch);
-      else if (subMode === "carwash") updateCarWash(dt, cw, ch);
       else if (subMode === "elevator") updateElevator(dt);
       else if (subMode === "checkout") updateCheckout(dt);
 
@@ -8110,7 +8273,6 @@ window.EddansStad = window.EddansStad || {};
 
     render: function (ctx, cw, ch, time) {
       if (subMode === "parking") renderParking(ctx, cw, ch, time);
-      else if (subMode === "carwash") renderCarWash(ctx, cw, ch, time);
       else if (subMode === "elevator") renderElevator(ctx, cw, ch);
       else if (subMode === "checkout") renderCheckout(ctx, cw, ch);
 
@@ -9105,12 +9267,14 @@ window.EddansStad = window.EddansStad || {};
       btn.addEventListener("click", () => App.mall.addCar(btn.dataset.addCar));
     });
     document.getElementById("btn-mall-park").addEventListener("click", () => App.mall.parkOne());
+    document.getElementById("btn-mall-queue").addEventListener("click", () => App.mall.moveToQueue());
     document.getElementById("btn-mall-sort").addEventListener("click", () => App.mall.sortQueue());
+    document.getElementById("btn-mall-wash").addEventListener("click", () => App.mall.startWash());
     document.getElementById("btn-mall-light").addEventListener("click", () => App.mall.toggleLight());
     document.querySelectorAll("[data-wash]").forEach((btn) => {
       btn.addEventListener("click", () => App.mall.washStep(btn.dataset.wash));
     });
-    document.getElementById("btn-wash-next").addEventListener("click", () => App.mall.nextWashCar());
+    document.getElementById("btn-wash-done").addEventListener("click", () => App.mall.finishWashEarly());
     document.querySelectorAll("[data-floor]").forEach((btn) => {
       btn.addEventListener("click", () => App.mall.goFloor(Number(btn.dataset.floor)));
     });
@@ -9135,8 +9299,20 @@ window.EddansStad = window.EddansStad || {};
       } else if (App.state.mode === "train") {
         App.train.handleClick(sx, sy, window.innerWidth, window.innerHeight);
       } else if (App.state.mode === "mall") {
-        App.mall.handleClick(sx, sy, window.innerWidth, window.innerHeight);
+        App.mall.handlePointerDown(sx, sy, window.innerWidth, window.innerHeight);
       }
+    });
+
+    canvas.addEventListener("pointermove", (e) => {
+      if (App.activePanel || App.state.mode !== "mall") return;
+      const rect = canvas.getBoundingClientRect();
+      App.mall.handlePointerMove(e.clientX - rect.left, e.clientY - rect.top);
+    });
+
+    window.addEventListener("pointerup", (e) => {
+      if (App.state.mode !== "mall") return;
+      const rect = canvas.getBoundingClientRect();
+      App.mall.handlePointerUp(e.clientX - rect.left, e.clientY - rect.top);
     });
 
     // Tangentbord (piltangenter, WASD, Mellanslag, Enter, Escape)
